@@ -6,6 +6,7 @@ import { queryKeys } from '../lib/api/queryClient';
 import { useApi } from '../lib/api/useApi';
 import { ApiState } from '../lib/api/ApiState';
 import { HomeHeader } from '../features/discovery/HomeHeader';
+import { useProgressSummaries } from '../features/reading-progress/useProgressStore';
 import styles from './LibraryPage.module.css';
 
 type FilterId = 'all' | 'classics' | 'fables' | 'faith' | 'fantasy' | 'narnia';
@@ -26,6 +27,7 @@ export function LibraryPage() {
   const params = new URLSearchParams({ limit: '18', offset: String(offset) });
   if (activeFilter !== 'all') params.set('collection', slugByFilter[activeFilter]);
   const result = useApi(signal => getStories(params, signal), queryKeys.stories(params));
+  const reading = useProgressSummaries();
   if (!result.data) return <ApiState {...result} />;
   const books = result.data.items.map(adaptBook);
   return (
@@ -66,11 +68,11 @@ export function LibraryPage() {
             );
           })}
         </div>
-        {result.error && <p role="status">Não foi possível atualizar as histórias.</p>}
+        {result.error && <p role="status">NÃ£o foi possÃ­vel atualizar as histÃ³rias.</p>}
         {books.length > 0 ? (
           <div className={styles.grid}>
             {books.map((book, index) => (
-              <StoryBookCard key={book.id} book={book} index={index} compact />
+              <StoryBookCard key={book.id} book={book} index={index} compact progress={reading.byStory.get(book.id)} />
             ))}
           </div>
         ) : (

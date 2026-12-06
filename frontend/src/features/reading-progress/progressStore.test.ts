@@ -137,6 +137,45 @@ describe('progresso do perfil', () => {
     expect(readProgress(local)).toMatchObject({ pageId: S2 });
   });
 
+  it('Continuar lendo: lista do servidor, com a mudança ainda não confirmada por cima', async () => {
+    const OTHER = uid(20);
+    http.request.mockImplementation((url: string) => url.endsWith('/progress')
+      ? Promise.resolve([{ ...server(S3, CH2, true), story_id: OTHER, last_read_at: '2026-12-02T10:00:00Z' }, server()])
+      : Promise.reject(new AuthenticatedApiError('sem rede')));
+    const store = profileProgressStore('parent', ANA);
+    store.save(story, 0, 'immersive', false);
+    store.flush();
+    await settle();
+    const items = await store.summaries();
+    expect(http.request).toHaveBeenCalledWith(`/api/v1/reading-profiles/${ANA}/progress`, { signal: undefined }, 'parent');
+    expect(items.map(item => item.storyId)).toEqual([STORY, OTHER]); // A local save is the newest.
+    expect(items[0]).toMatchObject({ percentage: 33, completed: false });
+    expect(items[1]).toMatchObject({ percentage: 67, completed: true });
+  });
+
+  it('Continuar lendo: sem servidor, usa as cópias privadas do perfil', async () => {
+    http.request.mockResolvedValueOnce(server());
+    await profileProgressStore('parent', ANA).load(story);
+    http.request.mockRejectedValueOnce(new AuthenticatedApiError('fora', 503));
+    await expect(profileProgressStore('parent', ANA).summaries()).resolves.toEqual([{ storyId: STORY, percentage: 67, completed: false, lastReadAt: '2026-12-01T10:00:00Z' }]);
+    http.request.mockRejectedValueOnce(new AuthenticatedApiError('fora', 503));
+    await expect(profileProgressStore('parent', BIA).summaries()).resolves.toEqual([]);
+  });
+
+  it('Continuar lendo: recusa lista inválida ou repetida e cai na cópia local', async () => {
+    http.request.mockResolvedValueOnce([server(), server()]);
+    await expect(profileProgressStore('parent', ANA).summaries()).resolves.toEqual([]);
+  });
+
+  it('Continuar lendo sem perfil: lê o progresso do aparelho, ignorando registros quebrados', async () => {
+    writeProgress(story, 1, 'immersive', false);
+    localStorage.setItem('jardim-de-papel:reader-progress:quebrado', '{');
+    localStorage.setItem('jardim-de-papel:reader-progress:outro', JSON.stringify({ version: 1, storyId: 'diferente', percentage: 10, completed: false, lastReadAt: '2026-12-01T10:00:00Z' }));
+    const items = await deviceProgressStore.summaries();
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ storyId: STORY, percentage: 67, completed: false });
+  });
+
   it('o progresso do aparelho não muda', () => {
     writeProgress(story, 1, 'immersive', false);
     expect(deviceProgressStore.cached(story)).toMatchObject({ pageId: S2 });

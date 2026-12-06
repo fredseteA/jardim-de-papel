@@ -14,7 +14,7 @@ const story: Story = {
     { id: 'p3', order: 3, text: 'Terceira.', presentation: { textEffect: 'none' } },
   ] }],
 };
-const store = (): ProgressStore => ({ key: 'teste', remote: true, cached: vi.fn(() => null), load: vi.fn(), save: vi.fn(), clear: vi.fn(), flush: vi.fn() });
+const store = (): ProgressStore => ({ key: 'teste', remote: true, cached: vi.fn(() => null), load: vi.fn(), save: vi.fn(), clear: vi.fn(), flush: vi.fn(), summaries: vi.fn() });
 
 describe('leitor com progresso do perfil', () => {
   it('começa na posição carregada, salva pelo store e envia o pendente ao sair', () => {

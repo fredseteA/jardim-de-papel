@@ -23,7 +23,7 @@ const illustration = (asset: MediaDTO | null, config: Record<string, unknown> = 
   return i;
 };
 export function adaptCollection(c: CollectionDTO): CollectionPresentation { return { id: c.id, slug: c.slug, title: c.title, description: c.description, image: resolveMedia(c.cover_asset) }; }
-export function adaptBook(s: StoryDTO): StoryBookCardData { const meta = legacy(s); return { id: s.id, title: s.title, category: s.collections?.[0]?.title ?? string(meta.collectionDescription), cover: resolveMedia(s.cover_asset), href: `/historias/${s.slug}`, estimatedMinutes: s.estimated_reading_minutes ?? undefined }; }
+export function adaptBook(s: StoryDTO): StoryBookCardData { const meta = legacy(s); return { id: s.id, title: s.title, category: s.collections?.[0]?.title ?? string(meta.collectionDescription), cover: resolveMedia(s.cover_asset), backdrop: resolveMedia(s.hero_asset) || undefined, href: `/historias/${s.slug}`, estimatedMinutes: s.estimated_reading_minutes ?? undefined }; }
 export type AdaptedStory = Story & { legacyMapping?: { storyId: string; chapters: Record<string, string>; pages: Record<string, string> } };
 export function sceneToReaderPage(scene: SceneDTO) {
     const assets = [...(scene.media ?? [])].sort((a, b) => a.display_order - b.display_order); const find = (role: string) => assets.find(m => m.role === role);

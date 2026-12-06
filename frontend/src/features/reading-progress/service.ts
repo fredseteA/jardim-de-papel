@@ -22,14 +22,25 @@ function progressPath(profileId: string, storyId: string): string {
   return `/api/v1/reading-profiles/${encodeURIComponent(profileId)}/progress/${encodeURIComponent(storyId)}`;
 }
 
-export function parseProgress(value: unknown, storyId: string): ServerProgress {
+/** Without `storyId` (list), any valid story ID is accepted. */
+export function parseProgress(value: unknown, storyId?: string): ServerProgress {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid();
   const p = value as Record<string, unknown>;
-  if (p.story_id !== storyId || !isServerId(p.chapter_id) || !isServerId(p.scene_id) ||
+  if (!isServerId(p.story_id) || (storyId !== undefined && p.story_id !== storyId) || !isServerId(p.chapter_id) || !isServerId(p.scene_id) ||
       (p.mode !== 'immersive' && p.mode !== 'traditional') || typeof p.completed !== 'boolean' ||
       typeof p.percentage !== 'number' || !Number.isInteger(p.percentage) || p.percentage < 0 || p.percentage > 100 ||
       typeof p.last_read_at !== 'string' || !Number.isFinite(Date.parse(p.last_read_at))) throw invalid();
-  return { story_id: storyId, chapter_id: p.chapter_id, scene_id: p.scene_id, mode: p.mode, percentage: p.percentage, completed: p.completed, last_read_at: p.last_read_at };
+  return { story_id: p.story_id, chapter_id: p.chapter_id, scene_id: p.scene_id, mode: p.mode, percentage: p.percentage, completed: p.completed, last_read_at: p.last_read_at };
+}
+
+/** "Continuar lendo": every published story of the profile, most recent first (server limit: 50). */
+export async function getProfileProgressList(profileId: string, subject: string, signal?: AbortSignal): Promise<ServerProgress[]> {
+  if (!isServerId(profileId)) throw invalid();
+  const data: unknown = await authenticatedRequest(`/api/v1/reading-profiles/${encodeURIComponent(profileId)}/progress`, { signal }, subject);
+  if (!Array.isArray(data)) throw invalid();
+  const items = data.map(item => parseProgress(item));
+  if (new Set(items.map(item => item.story_id)).size !== items.length) throw invalid();
+  return items;
 }
 
 /** null when the profile has no saved progress in this story (204). */
