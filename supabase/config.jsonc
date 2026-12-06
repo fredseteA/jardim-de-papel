@@ -1,0 +1,55 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Somente para o ambiente LOCAL. Não use "supabase link", "db push" nem "config push"
+  // neste projeto: produção segue docs/production-release.md.
+  "project_id": "JardimDePapel",
+
+  "api": { "enabled": true, "port": 54321, "schemas": ["public", "graphql_public"] },
+
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    // A migration 0005 exige PostgreSQL 17 ou mais novo.
+    "major_version": 17,
+    // O schema é do Alembic (backend/alembic) e os dados vêm de backend/tools/seed_local.py.
+    "migrations": { "enabled": false },
+    "seed": { "enabled": false }
+  },
+
+  "studio": { "enabled": true, "port": 54323 },
+
+  // Caixa de e-mail de teste: nada é enviado de verdade.
+  "local_smtp": { "enabled": true, "port": 54324 },
+
+  "storage": {
+    "enabled": true,
+    "file_size_limit": "50MiB",
+    "buckets": { "editorial-media": { "public": false } },
+    "s3_protocol": { "enabled": false },
+    "vector": { "enabled": false }
+  },
+
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:5173",
+    "additional_redirect_urls": [
+      "http://127.0.0.1:5173/auth/callback",
+      "http://127.0.0.1:5173/redefinir-senha",
+      "http://127.0.0.1:5173/admin/reset-password",
+      "http://localhost:5173/auth/callback",
+      "http://localhost:5173/redefinir-senha",
+      "http://localhost:5173/admin/reset-password"
+    ],
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    // Mesma regra de senha do cadastro (frontend/src/features/auth/familyAuth.ts).
+    "minimum_password_length": 10,
+    "password_requirements": "lower_upper_letters_digits",
+    "email": { "enabled": true, "enable_confirmations": true, "max_frequency": "1s" }
+  },
+
+  // Não usados pelo projeto; desligados para economizar memória.
+  "realtime": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}
