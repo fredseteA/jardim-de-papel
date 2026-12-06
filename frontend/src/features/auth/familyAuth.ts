@@ -3,7 +3,7 @@ import { FAMILY_CONFIRMATION_KEY, FAMILY_RECOVERY_KEY, recoverySubject } from '.
 import { normalizeAccountName } from './accountNames';
 
 export function safeFamilyDestination(value: string | null | undefined) {
-  return value && ['/', '/perfil', '/biblioteca', '/colecoes'].includes(value) ? value : '/perfil';
+  return value && ['/', '/perfil', '/perfil/perfis', '/biblioteca', '/colecoes'].includes(value) ? value : '/perfil';
 }
 export function fullName(first: string, last: string) {
   if (!first.trim() || !last.trim()) throw new Error('Informe nome e sobrenome.');

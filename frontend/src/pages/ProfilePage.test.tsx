@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext, type AuthState } from '../features/auth/AuthContext';
 import { ProfilePage } from './ProfilePage';
 import { readReaderSettings } from '../features/reader/logic/readerCore';
+import { ReadingProfileContext, type ReadingProfileState } from '../features/reading-profiles/ReadingProfileContext';
 
 const calls=vi.hoisted(()=>({name:vi.fn(),email:vi.fn()}));
 vi.mock('../features/discovery/HomeHeader',()=>({HomeHeader:()=> <span>Jardim de Papel</span>}));
@@ -29,6 +30,15 @@ describe('Perfil e identidade familiar',()=>{
     const card=screen.getByRole('region',{name:'Conta do responsável'});
     expect(card).not.toHaveTextContent('Histórias iniciadas');
     expect(screen.getAllByRole('heading',{level:2}).map(h=>h.textContent)).toEqual(['Olá, Maria!','Minha família','Minha biblioteca','Conta e preferências','Ajuda e suporte']);
+  });
+  it('com perfis habilitados, Minha família leva à gestão de perfis e mostra quem está lendo',async()=>{
+    connected();
+    const reading={status:'ready',profiles:[],activeProfile:{display_name:'Bia'},error:null,refresh:vi.fn(),selectProfile:vi.fn()} as unknown as ReadingProfileState;
+    render(<ReadingProfileContext.Provider value={reading}>{tree()}</ReadingProfileContext.Provider>);await screen.findByText('test@example.test');
+    expect(screen.getByRole('link',{name:'Gerenciar perfis'})).toHaveAttribute('href','/perfil/perfis');expect(screen.getByText('Lendo agora: Bia.')).toBeInTheDocument();
+  });
+  it('sem a flag, Minha família continua apenas informativa',async()=>{
+    connected();render(tree());await screen.findByText('test@example.test');expect(screen.queryByRole('link',{name:'Gerenciar perfis'})).not.toBeInTheDocument();
   });
   it('preferências reais do leitor usam a persistência existente',async()=>{
     connected();render(tree());await screen.findByText('test@example.test');fireEvent.click(screen.getByText('Preferências de leitura'));fireEvent.click(screen.getByLabelText('Reduzir movimentos'));expect(readReaderSettings().reduceMotion).toBe(true);

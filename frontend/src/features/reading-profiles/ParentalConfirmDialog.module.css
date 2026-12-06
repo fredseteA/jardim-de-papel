@@ -1,0 +1,45 @@
+.dialog {
+  box-sizing: border-box;
+  width: min(calc(100% - 2rem), 26rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto; /* The global reset removes the native centering. */
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 1.4rem;
+  background: #fffef9;
+  color: #193f31;
+  box-shadow: 0 16px 60px #173b2c30;
+  font-family: var(--profile-functional-font, inherit);
+}
+.dialog::backdrop { background: #163c2b66; backdrop-filter: blur(3px); }
+.dialog form { display: grid; gap: .6rem; }
+.icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: #e8efdc; color: #315d43; }
+.dialog h2 { margin: .3rem 0 0; font-size: 1.4rem; font-weight: 400; line-height: 1.25; }
+.dialog p { margin: 0; color: #4f6357; line-height: 1.6; }
+.dialog label { margin-top: .4rem; font-size: .95rem; }
+.dialog input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: .65rem .85rem;
+  border: 1px solid #a4b58f;
+  border-radius: .8rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+.dialog input[aria-invalid='true'] { border-color: #b4532f; }
+.error { padding: .7rem .8rem; border-radius: .8rem; background: #fff1e6; color: #953e26 !important; }
+.status { font-size: .9rem; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: .6rem; }
+.actions button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: .6rem 1.15rem;
+  border: 1px solid #b8c7aa; border-radius: 999px;
+  font: inherit; font-size: .95rem; cursor: pointer;
+}
+.secondary { background: #fffef9; color: #315d43; }
+.primary { background: #1b3d2f; border-color: #1b3d2f !important; color: #fffef9; }
+.actions button:disabled { opacity: .6; cursor: wait; }
+@media (max-width: 22rem) { .actions button { flex: 1 1 100%; } }

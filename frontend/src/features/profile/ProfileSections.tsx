@@ -28,12 +28,17 @@ export function ProfileIdentityCard({ name, email, emailFailed, onRetryEmail }: 
   </section>;
 }
 
-export function ProfileFamilySection() {
+/** `profilesEnabled` comes from the reading-profile flag; the section stays informative when off. */
+export function ProfileFamilySection({ profilesEnabled = false, activeName = null }: { profilesEnabled?: boolean; activeName?: string | null }) {
   return <section className={styles.section} aria-labelledby="profile-family-title">
     <h2 id="profile-family-title">Minha família</h2>
     <div className={styles.family}>
       <span className={styles.icon}><UsersRound size={25} aria-hidden="true" /></span>
-      <div><h3>Um jardim para cada leitor.</h3><p>Os perfis individuais da família estarão disponíveis em uma próxima etapa.</p></div>
+      {profilesEnabled ? <div>
+        <h3>Um jardim para cada leitor.</h3>
+        <p>{activeName ? `Lendo agora: ${activeName}.` : 'Crie perfis para cada pessoa da família e escolha quem está lendo.'}</p>
+        <Link className={styles.libraryLink} to="/perfil/perfis">Gerenciar perfis<ChevronRight size={18} aria-hidden="true" /></Link>
+      </div> : <div><h3>Um jardim para cada leitor.</h3><p>Os perfis individuais da família estarão disponíveis em uma próxima etapa.</p></div>}
     </div>
   </section>;
 }

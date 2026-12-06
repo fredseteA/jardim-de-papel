@@ -14,7 +14,8 @@ import { useAdmin } from '../admin/AdminContext';
 import { ReadingProfileProvider } from '../reading-profiles/ReadingProfileProvider';
 import { useReadingProfile } from '../reading-profiles/ReadingProfileContext';
 
-const mocks = vi.hoisted(() => ({ getSession: vi.fn(), signOut: vi.fn(), onAuthStateChange: vi.fn(), account: vi.fn(), bootstrap: vi.fn(), update: vi.fn(), admin: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getSession: vi.fn(), signOut: vi.fn(), onAuthStateChange: vi.fn(), account: vi.fn(), bootstrap: vi.fn(), update: vi.fn(), admin: vi.fn(), revoke: vi.fn() }));
+vi.mock('../reading-profiles/parental', () => ({ revokeBeforeSignOut: mocks.revoke }));
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: { getSession: mocks.getSession, signOut: mocks.signOut, onAuthStateChange: mocks.onAuthStateChange } } }));
 vi.mock('./account', () => ({ getAccount: mocks.account, bootstrapAccount: mocks.bootstrap, updateAccountName: mocks.update }));
 vi.mock('../admin/auth', async () => ({ ...await import('../../lib/supabase'), fetchAdmin: mocks.admin, AdminAuthError: class extends Error {} }));
@@ -160,6 +161,13 @@ describe('sessão familiar global', () => {
     fireEvent.click(screen.getByText('Logout'));await waitFor(()=>expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated'));
     expect(mocks.signOut).toHaveBeenCalledWith({scope:'local'});expect(client.getQueryData(privateQueryKey('a','test'))).toBeUndefined();expect(client.getQueryData(['stories'])).toBe('public');
     expect(localStorage.getItem(privateStorageKey('a','favorites'))).toBeNull();expect(localStorage.getItem('jardim-de-papel:favorites')).toBe('guest');
+  });
+  it('revoga a confirmação do responsável no servidor antes de encerrar a sessão',async()=>{
+    const order:string[]=[];mocks.revoke.mockImplementation(async()=>{order.push('revoke');});
+    const signOut=mocks.signOut.getMockImplementation()!;mocks.signOut.mockImplementation(async(...args:unknown[])=>{order.push('signOut');return signOut(...args);});
+    session=user('a');open();await waitFor(()=>expect(screen.getByTestId('account-status')).toHaveTextContent('ready'));
+    fireEvent.click(screen.getByText('Logout'));await waitFor(()=>expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated'));
+    expect(order).toEqual(['revoke','signOut']);
   });
   it('troca de conta cancela resposta anterior sem expor seus dados',async()=>{
     let finish!:(value:ReturnType<typeof account>)=>void;session=user('a');mocks.account.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;})).mockResolvedValueOnce(account('b'));

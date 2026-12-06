@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_READER_SETTINGS } from '../reader/logic/readerCore';
 import { preferencesFromReader, readerSettingsFromPreferences } from './types';
-import { getReadingProfile, getReadingProfiles, parsePreferences, parseProfile } from './service';
+import { archiveReadingProfile, createReadingProfile, getArchivedReadingProfiles, getReadingProfile, getReadingProfiles, parsePreferences, parseProfile, restoreReadingProfile, updateReadingProfile } from './service';
 
 const http=vi.hoisted(()=>({request:vi.fn()}));
 vi.mock('../../lib/api/authenticatedClient',async original=>({...await original<typeof import('../../lib/api/authenticatedClient')>(),authenticatedRequest:http.request}));
@@ -23,6 +23,28 @@ describe('contratos de perfis',()=>{
     http.request.mockResolvedValueOnce([profile()]).mockResolvedValueOnce([{...profile(),archived_at:'2026-11-01T12:00:00Z'}]);
     await expect(getReadingProfiles('parent')).resolves.toEqual([profile()]);expect(http.request).toHaveBeenCalledWith('/api/v1/reading-profiles',{signal:undefined},'parent');
     await expect(getReadingProfiles('parent')).rejects.toThrow();
+  });
+  it('cria e altera perfis com nome normalizado e valida a resposta',async()=>{
+    http.request.mockResolvedValueOnce(profile()).mockResolvedValueOnce(profile());
+    await createReadingProfile({display_name:'  Ana   Maria ',profile_type:'child',avatar_key:'owl'},'parent');
+    expect(http.request.mock.calls[0][0]).toBe('/api/v1/reading-profiles');
+    expect(JSON.parse(http.request.mock.calls[0][1].body)).toEqual({display_name:'Ana Maria',profile_type:'child',avatar_key:'owl'});
+    await updateReadingProfile(id,{avatar_key:'fox'},'parent');
+    expect(http.request.mock.calls[1][0]).toBe(`/api/v1/reading-profiles/${id}`);expect(http.request.mock.calls[1][1].method).toBe('PATCH');
+    expect(JSON.parse(http.request.mock.calls[1][1].body)).toEqual({avatar_key:'fox'});
+  });
+  it('arquiva e restaura pelo ID e recusa IDs ou respostas trocadas',async()=>{
+    http.request.mockResolvedValueOnce({...profile(),archived_at:'2026-11-02T12:00:00Z'}).mockResolvedValueOnce({...profile(),id:'00000000-0000-4000-8000-000000000002'});
+    await archiveReadingProfile(id,'parent');expect(http.request.mock.calls[0][0]).toBe(`/api/v1/reading-profiles/${id}/archive`);
+    await expect(restoreReadingProfile(id,'parent')).rejects.toThrow();
+    expect(()=>archiveReadingProfile('../x','parent')).toThrow();
+    expect(()=>createReadingProfile({display_name:' ',profile_type:'child',avatar_key:'book'},'parent')).toThrow('pelo menos 2');
+  });
+  it('lista arquivados e recusa perfis ativos nessa lista',async()=>{
+    http.request.mockResolvedValueOnce([{...profile(),archived_at:'2026-11-02T12:00:00Z'}]).mockResolvedValueOnce([profile()]);
+    await expect(getArchivedReadingProfiles('parent')).resolves.toHaveLength(1);
+    expect(http.request).toHaveBeenCalledWith('/api/v1/reading-profiles?status=archived',{signal:undefined},'parent');
+    await expect(getArchivedReadingProfiles('parent')).rejects.toThrow();
   });
   it('valida o ID de resposta e nunca aceita uma seleção diferente',async()=>{
     http.request.mockResolvedValue({...profile(),id:'00000000-0000-4000-8000-000000000002'});

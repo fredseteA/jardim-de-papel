@@ -41,6 +41,51 @@ export async function getReadingProfile(id: string, subject: string, signal?: Ab
   if (profile.id !== id || profile.archived_at !== null) throw invalid();
   return profile;
 }
+export async function getArchivedReadingProfiles(subject: string, signal?: AbortSignal): Promise<ReadingProfile[]> {
+  const data: unknown = await authenticatedRequest('/api/v1/reading-profiles?status=archived', { signal }, subject);
+  if (!Array.isArray(data)) throw invalid();
+  const profiles = data.map(parseProfile);
+  if (profiles.some(profile => profile.archived_at === null)) throw invalid();
+  return profiles;
+}
+
+export type ProfileDraft = { display_name: string; profile_type: ReadingProfile['profile_type']; avatar_key: string };
+export type ProfileChanges = Partial<Pick<ProfileDraft, 'display_name' | 'avatar_key'>>;
+
+/** Same rules as the backend (AccountName): trimmed, single spaces, 2–80 code points. */
+export function normalizeProfileName(value: string): string {
+  if (/\p{C}/u.test(value)) throw new Error('O nome não pode conter caracteres de controle.');
+  const name = value.trim().replace(/\s+/gu, ' ');
+  if ([...name].length < 2) throw new Error('Informe um nome com pelo menos 2 caracteres.');
+  if ([...name].length > 80) throw new Error('O nome deve ter até 80 caracteres.');
+  return name;
+}
+
+const json = (method: string, body?: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+const write = async (path: string, init: RequestInit, subject: string, expectedId?: string) => {
+  const profile = parseProfile(await authenticatedRequest(path, init, subject));
+  if (expectedId && profile.id !== expectedId) throw invalid();
+  return profile;
+};
+const profilePath = (id: string, action = '') => {
+  if (!isProfileId(id)) throw invalid();
+  return `/api/v1/reading-profiles/${encodeURIComponent(id)}${action}`;
+};
+
+export function createReadingProfile(draft: ProfileDraft, subject: string): Promise<ReadingProfile> {
+  return write('/api/v1/reading-profiles', json('POST', { ...draft, display_name: normalizeProfileName(draft.display_name) }), subject);
+}
+export function updateReadingProfile(id: string, changes: ProfileChanges, subject: string): Promise<ReadingProfile> {
+  const body = { ...changes, ...(changes.display_name === undefined ? {} : { display_name: normalizeProfileName(changes.display_name) }) };
+  return write(profilePath(id), json('PATCH', body), subject, id);
+}
+export function archiveReadingProfile(id: string, subject: string): Promise<ReadingProfile> {
+  return write(profilePath(id, '/archive'), json('POST'), subject, id);
+}
+export function restoreReadingProfile(id: string, subject: string): Promise<ReadingProfile> {
+  return write(profilePath(id, '/restore'), json('POST'), subject, id);
+}
+
 export async function getProfileAvatars(subject: string, signal?: AbortSignal): Promise<ProfileAvatar[]> {
   const data: unknown = await authenticatedRequest('/api/v1/reading-profiles/avatars', { signal }, subject);
   if (!Array.isArray(data)) throw invalid();

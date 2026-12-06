@@ -1,6 +1,6 @@
 # Atualização FAM-02
 
-Criar, editar, arquivar e restaurar perfis agora têm rotas: `POST /api/v1/reading-profiles` (201), `PATCH /api/v1/reading-profiles/{id}`, `POST /api/v1/reading-profiles/{id}/archive` e `POST /api/v1/reading-profiles/{id}/restore`. Todas exigem a confirmação do responsável descrita em [family-parental-authorization.md](family-parental-authorization.md). Continua não existindo exclusão física. No ambiente local, `npm run local:setup` liga as duas flags; em produção elas continuam desligadas. As seções abaixo são o registro histórico do Bloco 2.3.
+Criar, editar, arquivar e restaurar perfis agora têm rotas: `POST /api/v1/reading-profiles` (201), `PATCH /api/v1/reading-profiles/{id}`, `POST /api/v1/reading-profiles/{id}/archive` e `POST /api/v1/reading-profiles/{id}/restore`. Todas exigem a confirmação do responsável descrita em [family-parental-authorization.md](family-parental-authorization.md). Continua não existindo exclusão física. A gestão pela interface fica em `/perfil/perfis`. No ambiente local, `npm run local:setup` liga as duas flags; em produção elas continuam desligadas. As seções abaixo são o registro histórico do Bloco 2.3.
 
 # Atualização de segurança — Bloco 2.3.1
 

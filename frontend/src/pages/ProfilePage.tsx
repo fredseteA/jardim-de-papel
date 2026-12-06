@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { ReadingProfileContext } from '../features/reading-profiles/ReadingProfileContext';
 import { ChevronRight, CircleHelp, Leaf, LogOut, Mail, Settings2, ShieldCheck, Sprout, UserRound, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ProfileFrame } from '../features/profile/ProfileFrame';
@@ -25,6 +26,8 @@ function ReadingPreferences() {
 }
 export function ProfilePage() {
   const auth = useAuth();
+  // Optional: pages rendered without the provider keep the informative section.
+  const reading = useContext(ReadingProfileContext);
   const subject = auth.session?.user.id;
   const { identity, failed, retry } = useAccountIdentity(subject);
   const [logoutError, setLogoutError] = useState('');
@@ -46,7 +49,7 @@ export function ProfilePage() {
       <div className={styles.actions}><Link className={styles.primary} to="/login">Entrar</Link><Link className={styles.secondary} to="/cadastro">Criar conta</Link></div><Link className={styles.textLink} to="/biblioteca">Explorar a Biblioteca</Link>
     </section> : ready ? <>
       <ProfileIdentityCard name={auth.account?.display_name ?? null} email={identity?.email} emailFailed={failed} onRetryEmail={retry} />
-      <ProfileFamilySection />
+      <ProfileFamilySection profilesEnabled={!!reading && reading.status !== 'disabled'} activeName={reading?.activeProfile?.display_name ?? null} />
       <ProfileLibrarySection />
       <section className={styles.section}><h2>Conta e preferências</h2><div className={styles.group}><Row icon={UserRound} title="Informações pessoais" description="Seu nome e seus dados de conta" to="/perfil/informacoes" /><Row icon={ShieldCheck} title="Segurança e senha" description="Redefina sua senha com segurança" to="/esqueci-senha" /><ReadingPreferences /><Row icon={Mail} title="E-mail e verificação" description="Consulte seu e-mail de acesso" to="/perfil/informacoes#email" /></div></section>
     </> : <div className={styles.panel}><AccountCompletion key={subject} next="/perfil" /></div>}

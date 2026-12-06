@@ -2,7 +2,16 @@
 
 ## Estado atual (FAM-02, backend)
 
-Implementado no backend e validado no Supabase local. A interface entra na entrega 2. As flags continuam desligadas em produção.
+Implementado no backend e no frontend, e validado no Supabase local. As flags continuam desligadas em produção.
+
+**Interface** (`frontend/src/features/reading-profiles/`):
+
+- A página `/perfil/perfis` lista os perfis ativos e os arquivados. Por ela se cria, edita, arquiva, restaura e escolhe o perfil que está lendo. A entrada fica em "Minha família", no Perfil.
+- Escolher o perfil não pede senha. Criar, editar, arquivar e restaurar pedem.
+- O app tenta a ação primeiro. Se o servidor responder `parental_verification_required`, abre o `ParentalConfirmDialog` e, depois da confirmação, repete a ação uma vez (`useGuardianGate`). O app não decide sozinho se a confirmação ainda vale.
+- A senha fica só no estado do modal e é limpa depois de cada tentativa. Nada vai para `localStorage` ou `sessionStorage`.
+- O `AuthProvider` revoga a concessão no servidor antes do `signOut`, com limite de 4 segundos. Se a revogação falhar, o logout continua, e a concessão expira sozinha em até 5 minutos.
+- Os avatares são selos coloridos com a inicial, até existirem as ilustrações definitivas.
 
 **Modo de uso:** acompanhado pelo responsável. A senha protege as alterações de perfis, não a conta inteira. Quem tiver o aparelho com a sessão do responsável aberta continua podendo usar a conta. O modo infantil travado depende da fronteira BFF (FAM-03), descrita abaixo.
 
