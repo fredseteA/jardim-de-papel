@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 from fastapi import HTTPException
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from app.models import Chapter, ReadingProgress, Scene, Story
@@ -80,6 +80,35 @@ def get_progress(session: Session, owner: FamilyOwner, profile_id: UUID, story_i
     except SQLAlchemyError as error:
         session.rollback()
         raise unavailable(error) from None
+
+
+LIST_LIMIT = 50
+
+
+def list_progress(session: Session, owner: FamilyOwner, profile_id: UUID) -> list[ProgressOut]:
+    """Most recent first, published stories only; positions invalidated by editing are skipped."""
+    profile = owned_profile(session, owner, profile_id)
+    try:
+        rows = session.scalars(
+            select(ReadingProgress).join(Story, Story.id == ReadingProgress.story_id)
+            .where(ReadingProgress.reading_profile_id == profile.id, Story.status == 'published')
+            .order_by(func.coalesce(ReadingProgress.last_read_at, ReadingProgress.updated_at).desc(), ReadingProgress.id)
+            .limit(LIST_LIMIT)
+        ).all()
+        if not rows:
+            return []
+        # One query for the reading order of every listed story.
+        layout: dict[UUID, list[Position]] = {row.story_id: [] for row in rows}
+        for story_id, chapter_id, scene_id in session.execute(
+            select(Chapter.story_id, Chapter.id, Scene.id).join(Scene, Scene.chapter_id == Chapter.id)
+            .where(Chapter.story_id.in_(list(layout)))
+            .order_by(Chapter.story_id, Chapter.display_order, Chapter.id, Scene.display_order, Scene.id)
+        ).all():
+            layout[story_id].append((chapter_id, scene_id))
+    except SQLAlchemyError as error:
+        session.rollback()
+        raise unavailable(error) from None
+    return [item for row in rows if (item := progress_out(row, layout[row.story_id])) is not None]
 
 
 def save_progress(session: Session, owner: FamilyOwner, profile_id: UUID, story_id: UUID, payload: ProgressWrite) -> ProgressOut:

@@ -96,6 +96,13 @@ def no_content() -> Response:
     return Response(status_code=204, headers={'Cache-Control': 'private, no-store'})
 
 
+@router.get('/{profile_id}/progress', response_model=list[ProgressOut])
+def profile_progress(profile_id: UUID, owner: Owner, session: DB, response: Response):
+    """Continue reading: the profile's progress in every published story, most recent first (up to 50)."""
+    private(response)
+    return progress.list_progress(session, owner, profile_id)
+
+
 @router.get('/{profile_id}/progress/{story_id}', response_model=ProgressOut, responses={204: {'description': 'Sem progresso salvo.'}})
 def story_progress(profile_id: UUID, story_id: UUID, owner: Owner, session: DB, response: Response):
     private(response)

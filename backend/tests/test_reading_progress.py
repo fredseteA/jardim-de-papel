@@ -203,6 +203,58 @@ def test_http_routes_are_private_owner_scoped_and_never_ask_for_the_guardian(fam
         app.dependency_overrides.clear()
 
 
+# ---------- Continue reading (list) ----------
+
+def test_list_is_per_profile_recent_first_and_skips_unreadable(family):
+    f = family
+    assert service.list_progress(f.db, f.owner, f.bia.id) == []
+    other, other_positions = add_story(f.db, 'outra-historia', chapters=(1, 1))
+    hidden, hidden_positions = add_story(f.db, 'vai-sair', chapters=(1,))
+    service.save_progress(f.db, f.owner, f.bia.id, f.story.id, write(*f.positions[1]))
+    service.save_progress(f.db, f.owner, f.bia.id, hidden.id, write(*hidden_positions[0], completed=True))
+    service.save_progress(f.db, f.owner, f.bia.id, other.id, write(*other_positions[1], completed=True))
+    service.save_progress(f.db, f.owner, f.leo.id, f.story.id, write(*f.positions[0]))
+    # Windows clocks may give consecutive saves the same instant; pin distinct times.
+    base = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    for minutes, story_id in enumerate((f.story.id, hidden.id, other.id)):
+        row = f.db.scalar(select(ReadingProgress).where(ReadingProgress.reading_profile_id == f.bia.id, ReadingProgress.story_id == story_id))
+        row.last_read_at = base + timedelta(minutes=minutes)
+    f.db.commit()
+    listed = service.list_progress(f.db, f.owner, f.bia.id)
+    assert [item.story_id for item in listed] == [other.id, hidden.id, f.story.id]  # Most recent first.
+    assert listed[0].completed and listed[0].percentage == 100 and listed[2].percentage == 67
+    assert [item.story_id for item in service.list_progress(f.db, f.owner, f.leo.id)] == [f.story.id]
+    hidden.status = 'draft'; f.db.commit()  # Unpublished stories leave the shelf.
+    assert hidden.id not in [item.story_id for item in service.list_progress(f.db, f.owner, f.bia.id)]
+    # A completed record that is no longer on the last page is ignored, as in the single read.
+    added = Scene(chapter_id=other_positions[1][0], display_order=9, narrative_text='Nova cena'); f.db.add(added); f.db.commit()
+    assert [item.story_id for item in service.list_progress(f.db, f.owner, f.bia.id)] == [f.story.id]
+    for profile_id in (f.foreign.id, uuid4()):
+        with pytest.raises(HTTPException) as denied:
+            service.list_progress(f.db, f.owner, profile_id)
+        assert denied.value.status_code == 404
+
+
+def test_list_route_is_private_and_owner_scoped(family, monkeypatch):
+    f = family
+    monkeypatch.setattr(auth, 'get_settings', lambda: SimpleNamespace(supabase_url='https://example.supabase.co', supabase_jwt_audience='authenticated', supabase_jwt_secret=SecretStr(SECRET)))
+    monkeypatch.setattr(api, 'get_settings', lambda: SimpleNamespace(reading_profiles_enabled=True))
+    app.dependency_overrides[get_session] = lambda: f.db
+    now = datetime.now(timezone.utc)
+    token = jwt.encode({'sub': f.owner.subject, 'iss': 'https://example.supabase.co/auth/v1', 'aud': 'authenticated', 'iat': now, 'exp': now + timedelta(minutes=5)}, SECRET, algorithm='HS256')
+    headers = {'Authorization': 'Bearer ' + token}
+    service.save_progress(f.db, f.owner, f.bia.id, f.story.id, write(*f.positions[0]))
+    try:
+        with TestClient(app) as client:
+            assert client.get(f'/api/v1/reading-profiles/{f.bia.id}/progress').status_code == 401
+            listed = client.get(f'/api/v1/reading-profiles/{f.bia.id}/progress', headers=headers)
+            assert listed.status_code == 200 and listed.headers['cache-control'] == 'private, no-store'
+            assert [item['story_id'] for item in listed.json()] == [str(f.story.id)] and listed.json()[0]['percentage'] == 33
+            assert client.get(f'/api/v1/reading-profiles/{f.foreign.id}/progress', headers=headers).status_code == 404
+    finally:
+        app.dependency_overrides.clear()
+
+
 # ---------- Migration 0008 ----------
 
 def migration():
