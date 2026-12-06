@@ -18,6 +18,10 @@ def test_health_and_only_read_routes():
     for path, methods in spec["paths"].items():
         if path.startswith(('/api/v1/admin/', '/api/v1/account/')):
             continue
+        if path.startswith('/api/v1/reading-profiles'):
+            # Authenticated family writes, behind the guardian confirmation (test_parental.py).
+            assert set(methods) <= {"get", "post", "patch"}, path
+            continue
         assert set(methods) == {"get"}, path
 
 def test_configuration_does_not_expose_password():

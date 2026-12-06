@@ -1,4 +1,5 @@
-"""Owner-scoped domain operations. Mutations have no HTTP route in Block 2.3."""
+"""Owner-scoped domain operations. HTTP mutations receive DatabaseParentalVerifier;
+the default stays BLOCKED_PARENTAL_VERIFIER, so a caller that forgets it fails closed."""
 from datetime import datetime, timezone
 from uuid import UUID
 from fastapi import HTTPException

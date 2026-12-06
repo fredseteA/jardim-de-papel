@@ -1,7 +1,8 @@
 """Fail-closed boundary. No password handling or home-grown proof tokens.
 
-A verifier may only be supplied by trusted server dependency wiring. There is
-no production verifier or unlock endpoint in Block 2.3; see the design doc.
+A verifier may only be supplied by trusted server dependency wiring. The real
+one is app.modules.parental.service.DatabaseParentalVerifier (FAM-02); see
+docs/family-parental-authorization.md.
 """
 from typing import Literal, Protocol
 from uuid import UUID

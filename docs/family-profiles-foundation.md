@@ -1,3 +1,7 @@
+# Atualização FAM-02
+
+Criar, editar, arquivar e restaurar perfis agora têm rotas: `POST /api/v1/reading-profiles` (201), `PATCH /api/v1/reading-profiles/{id}`, `POST /api/v1/reading-profiles/{id}/archive` e `POST /api/v1/reading-profiles/{id}/restore`. Todas exigem a confirmação do responsável descrita em [family-parental-authorization.md](family-parental-authorization.md). Continua não existindo exclusão física. No ambiente local, `npm run local:setup` liga as duas flags; em produção elas continuam desligadas. As seções abaixo são o registro histórico do Bloco 2.3.
+
 # Atualização de segurança — Bloco 2.3.1
 
 Antes de ativar esta fundação, seguir [a auditoria e o plano de hardening](family-security-readiness.md) e [o contrato de autorização parental](family-parental-authorization.md). Esses documentos substituem as hipóteses preliminares de segurança do diagnóstico original. **Em 06/11/2026, SQL independente e migrations 0004/0005 foram aplicados e validados no desenvolvimento sob autorização; veja o [resultado da implantação](family-migrations-deployment-result.md).** As flags continuam desativadas. O modo infantil seguro depende da fronteira de credenciais documentada, não apenas de um perfil selecionado ou de um modal parental.

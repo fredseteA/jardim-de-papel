@@ -94,11 +94,14 @@ function setup() {
     SUPABASE_JWT_SECRET: status.jwtSecret,
     SUPABASE_SERVICE_ROLE_KEY: status.serviceKey,
     SUPABASE_STORAGE_BUCKET: 'editorial-media',
+    // Perfis de leitura ligados só aqui; .env.example e produção continuam desligados.
+    READING_PROFILES_ENABLED: 'true',
   });
   writeEnv('frontend', content => isLocalUrl(content.match(/^VITE_SUPABASE_URL=(.*)$/m)?.[1]?.trim()), {
     VITE_API_BASE_URL: 'http://127.0.0.1:8000',
     VITE_SUPABASE_URL: status.api,
     VITE_SUPABASE_PUBLISHABLE_KEY: status.publicKey,
+    VITE_READING_PROFILES_ENABLED: 'true',
   });
   // Valores explícitos: variáveis do terminal não podem desviar para outro banco.
   const env = {

@@ -15,7 +15,7 @@ from test_family_predeployment import database, revision, upgrade  # noqa: F401 
 ROOT = Path(__file__).parents[1]
 PAYLOAD = ROOT / 'alembic/versions/sql/editorial_tables_hardening.sql'
 TABLES = ('stories', 'chapters', 'scenes', 'collections', 'collection_stories', 'media_assets', 'scene_media')
-ALL_SECURED = (*TABLES, 'users', 'reading_profiles', 'reading_progress', 'favorites', 'alembic_version')
+ALL_SECURED = (*TABLES, 'users', 'reading_profiles', 'reading_progress', 'favorites', 'parental_challenges', 'parental_grants', 'alembic_version')
 CLOSED = "SELECT has_table_privilege(:role,to_regclass(:table),'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN') OR has_any_column_privilege(:role,to_regclass(:table),'SELECT,INSERT,UPDATE,REFERENCES')"
 
 
@@ -133,7 +133,7 @@ def test_real_cli_upgrade_head_secures_every_application_table(database):
     engine, url, _, _ = database
     upgrade(url, 'head')
     with engine.begin() as c:
-        assert revision(c) == '0006_editorial_tables_hardening'
+        assert revision(c) == '0007_parental_grants'
         for table in ALL_SECURED:
             assert c.execute(text('SELECT relrowsecurity AND NOT relforcerowsecurity FROM pg_class WHERE oid=to_regclass(:table)'), {'table': f'public.{table}'}).scalar_one()
             for role in ('anon', 'authenticated'):

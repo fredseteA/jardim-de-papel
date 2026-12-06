@@ -22,15 +22,23 @@ def jwks_client(url: str):
     return PyJWKClient(url, cache_jwk_set=True, lifespan=300, timeout=5)
 
 
+def trusted_supabase_base(settings) -> str | None:
+    """Base URL of Supabase Auth, or None when it is not safe to contact."""
+    base = (settings.supabase_url or '').rstrip('/')
+    parsed = urlparse(base)
+    # HTTP exige as duas condições: APP_ENV=local e host local. Caso contrário, só HTTPS.
+    allowed = parsed.scheme == 'https' or (parsed.scheme == 'http' and getattr(settings, 'app_env', None) == 'local' and parsed.hostname in LOCAL_HOSTS)
+    if not allowed or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path:
+        return None
+    return base
+
+
 def verify_access_token(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> dict:
     if credentials is None or credentials.scheme.lower() != 'bearer':
         raise unauthorized()
     settings = get_settings()
-    base = (settings.supabase_url or '').rstrip('/')
-    parsed = urlparse(base)
-    # HTTP exige as duas condições: APP_ENV=local e host local. Caso contrário, só HTTPS.
-    allowed = parsed.scheme == 'https' or (parsed.scheme == 'http' and settings.app_env == 'local' and parsed.hostname in LOCAL_HOSTS)
-    if not allowed or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path:
+    base = trusted_supabase_base(settings)
+    if base is None:
         raise HTTPException(status_code=503, detail='Autenticação indisponível')
     issuer = f'{base}/auth/v1'
     try:

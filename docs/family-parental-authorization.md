@@ -1,6 +1,50 @@
 # Autorização parental — contrato do Bloco 2.3.1
 
-Estado: desenho definido; emissão de concessões, endpoints, armazenamento e interface **não implementados**. O `BLOCKED_PARENTAL_VERIFIER` continua sendo a única dependência de produção. `parental_policy.py` é uma política pura de aceitação de registros confiáveis, sem emissor ou rota que permita desbloqueio.
+## Estado atual (FAM-02, backend)
+
+Implementado no backend e validado no Supabase local. A interface entra na entrega 2. As flags continuam desligadas em produção.
+
+**Modo de uso:** acompanhado pelo responsável. A senha protege as alterações de perfis, não a conta inteira. Quem tiver o aparelho com a sessão do responsável aberta continua podendo usar a conta. O modo infantil travado depende da fronteira BFF (FAM-03), descrita abaixo.
+
+**Rotas** (todas exigem JWT com `session_id`, ficam atrás de `READING_PROFILES_ENABLED` e respondem com `Cache-Control: private, no-store`):
+
+- `POST /api/v1/account/parental/challenges` com `{"scopes": [...]}`. Aceita só `profiles:create`, `profiles:update`, `profiles:archive` e `profiles:restore`. Responde 201 com `id`, `scopes` e `expires_at` (2 minutos).
+- `POST /api/v1/account/parental/challenges/{id}/verify` com `{"password": "..."}`. Responde com `scopes` e `expires_at` (5 minutos a partir da prova). Nenhum token é devolvido.
+- `DELETE /api/v1/account/parental/authorization`: revoga a concessão da sessão atual. Idempotente, responde 204.
+- `POST /api/v1/reading-profiles`, `PATCH /{id}`, `POST /{id}/archive` e `POST /{id}/restore` passam a usar o verificador real.
+
+**Como a prova funciona** (`backend/app/modules/parental/`):
+
+1. O desafio só é criado se a sessão do JWT existir em `auth.sessions` para aquele `sub`.
+2. Na verificação, o backend trava a linha da conta em `users`, confere o limite de tentativas e consome o desafio com um único `UPDATE ... WHERE consumed_at IS NULL`. Duas verificações simultâneas do mesmo desafio resultam em uma concessão e uma recusa.
+3. O e-mail vem do Admin API pelo `sub`. O login por senha é feito no servidor, com cliente HTTP descartável. O token de prova precisa ter o mesmo `sub` e o método `password` em `amr`. A sessão de prova é encerrada na hora (`logout?scope=local`).
+4. A sessão original é conferida de novo, concessões anteriores da sessão são revogadas e a nova é gravada.
+
+**Respostas:**
+
+| Situação | Resposta |
+| --- | --- |
+| Sem concessão, expirada, revogada, de outra sessão ou sem o escopo | 403 `parental_verification_required` |
+| Desafio expirado, já usado ou de outra sessão | 403 `parental_challenge_invalid` |
+| Senha errada | 403 `parental_password_invalid` |
+| 5 senhas erradas na conta nos últimos 15 minutos | 429 `parental_attempts_exceeded`, com `Retry-After` |
+| Sessão original encerrada | 401 |
+| Auth ou banco indisponível, ou resposta inesperada do Auth | 503 `parental_verification_unavailable`, sem liberar nada |
+| Perfil de outra família | 404 |
+
+Uma falha de indisponibilidade consome o desafio, mas não conta como senha errada. Além do limite de falhas, cada conta pode criar no máximo 30 desafios a cada 15 minutos.
+
+**Ajuste ao desenho original:** o item 6 abaixo previa um token de concessão opaco. Sem BFF, quem tem o JWT da sessão teria também esse token, então ele não protegeria nada a mais. A concessão fica presa à sessão do JWT (`account_id + sub + session_id`). Quando o BFF existir, o cookie da sessão passa a referenciar o mesmo registro. `revocation_version` fica fixo em 0 até lá.
+
+**Armazenamento** (migration `0007_parental_grants`): `parental_challenges` e `parental_grants`, com RLS ligado, permissões revogadas de `PUBLIC`, `anon` e `authenticated`, e limite de 5 minutos também em CHECK no banco. Nenhuma senha, hash ou token é gravado. Os registros não são apagados automaticamente; são pequenos e servem de histórico de tentativas.
+
+**Risco conhecido:** se a política de sessão única do Supabase estiver ligada no projeto, o login de prova pode derrubar a sessão original. A confirmação então falha sem liberar nada e o responsável precisa entrar de novo.
+
+As seções abaixo registram o contrato original do Bloco 2.3.1.
+
+## Estado no Bloco 2.3.1 (histórico)
+
+Desenho definido; emissão de concessões, endpoints, armazenamento e interface não implementados naquele bloco. `parental_policy.py` é a política pura de aceitação, hoje usada pelo `DatabaseParentalVerifier`.
 
 ## Fronteira de segurança obrigatória
 
