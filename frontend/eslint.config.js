@@ -7,6 +7,7 @@ import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
   { ignores: ['dist', 'coverage'] },
+  { files:['api/**/*.ts','transport/**/*.ts','vite.config.ts'], languageOptions:{globals:globals.node} },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended, prettier],
     files: ['**/*.{ts,tsx}'],

@@ -5,7 +5,7 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from app.core import admin_auth
+from app.core import auth as admin_auth
 from app.core.database import get_session
 from app.main import app
 SECRET = 'testing-secret-only-12345678901234567890'

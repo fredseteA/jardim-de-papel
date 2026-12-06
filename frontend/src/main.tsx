@@ -6,5 +6,7 @@ import { RouterProvider } from 'react-router-dom';
 import { router } from './app/router';
 import './styles/globals.css';
 import { registerPwa } from './pwa/register';
+import { AuthProvider } from './features/auth/AuthProvider';
+import { ReadingProfileProvider } from './features/reading-profiles/ReadingProfileProvider';
 registerPwa();
-createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={queryClient}><AuthProvider><ReadingProfileProvider><RouterProvider router={router} /></ReadingProfileProvider></AuthProvider></QueryClientProvider></StrictMode>);

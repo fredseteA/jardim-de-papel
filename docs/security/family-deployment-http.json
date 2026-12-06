@@ -1,0 +1,12 @@
+{
+  "/health/ready": 200,
+  "/api/v1/stories?limit=1": 200,
+  "/api/v1/collections?limit=1": 200,
+  "/api/v1/admin/me": 401,
+  "/api/v1/account/me": 401,
+  "/api/v1/reading-profiles": 401,
+  "reading_contract_status": 200,
+  "reading_chapters": 4,
+  "reading_scenes": 25,
+  "passed": true
+}

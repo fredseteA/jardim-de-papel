@@ -16,7 +16,7 @@ def test_health_and_only_read_routes():
     assert client.get("/health").json() == {"status": "ok"}
     spec = client.get("/openapi.json").json()
     for path, methods in spec["paths"].items():
-        if path.startswith('/api/v1/admin/'):
+        if path.startswith(('/api/v1/admin/', '/api/v1/account/')):
             continue
         assert set(methods) == {"get"}, path
 

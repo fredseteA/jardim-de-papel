@@ -1,0 +1,35 @@
+.page {
+  --profile-ink: #193f31;
+  --profile-muted: #52665a;
+  --profile-surface: #fffef9;
+  --profile-sage: #dfeacb;
+  --profile-functional-font: 'Nunito', system-ui, sans-serif;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #fff9e9 0%, #f6f5e9 46%, #edf2e3 100%);
+  color: var(--profile-ink);
+  font-family: var(--profile-functional-font);
+  font-weight: 700;
+}
+/* The global 320px minimum otherwise overflows a 320px viewport with scrollbars. */
+body:has(.page) { min-width: 0; }
+
+/* Global paragraph/label rules use the decorative font: override only here. */
+.page :where(p, label, input, textarea, select, button, a, small, dt, dd, output) {
+  font-family: var(--profile-functional-font);
+}
+.page :where(h1, h2, h3) { font-family: var(--font-editorial); font-weight: 400; }
+.content {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  padding: 1rem max(1rem, env(safe-area-inset-right)) calc(7rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+.content > header:first-child { min-height: 3rem; }
+.content > header:first-child img { width: 9rem; }
+.content :where(a, button, summary, input, select):focus-visible {
+  outline: 3px solid #a87927;
+  outline-offset: 3px;
+}
+@media (min-width: 48rem) {
+  .content { padding: 1.5rem 2rem calc(7rem + env(safe-area-inset-bottom)); }
+  .content > header:first-child img { width: 10rem; }
+}

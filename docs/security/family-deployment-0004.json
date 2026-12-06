@@ -1,0 +1,113 @@
+{
+  "stage": "0004",
+  "project_reference": "ijxpesqxcscyrsnibbly",
+  "checked_at_utc": "2026-11-06T12:51:59.141245+00:00",
+  "passed": true,
+  "mode": "READ ONLY",
+  "revision": "0004_reading_profiles_foundation",
+  "backend_role": {
+    "rolname": "postgres",
+    "rolsuper": false,
+    "rolbypassrls": true
+  },
+  "counts": {
+    "users": 3,
+    "stories": 1,
+    "chapters": 4,
+    "scenes": 25,
+    "media_assets": 42,
+    "collections": 1,
+    "collection_stories": 1,
+    "scene_media": 25,
+    "reading_profiles": 0,
+    "reading_progress": 0,
+    "favorites": 0
+  },
+  "content_matches_snapshot": [
+    "users",
+    "stories",
+    "chapters",
+    "scenes",
+    "media_assets",
+    "collections",
+    "collection_stories",
+    "scene_media",
+    "reading_profiles",
+    "reading_progress",
+    "favorites"
+  ],
+  "admins_preserved": true,
+  "original_constraints_and_indexes_preserved": true,
+  "profile_fields": [
+    {
+      "column_name": "archived_at",
+      "data_type": "timestamp with time zone",
+      "character_maximum_length": null,
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "column_name": "avatar_key",
+      "data_type": "character varying",
+      "character_maximum_length": 32,
+      "is_nullable": "NO",
+      "column_default": "'book'::character varying"
+    },
+    {
+      "column_name": "preferences",
+      "data_type": "jsonb",
+      "character_maximum_length": null,
+      "is_nullable": "NO",
+      "column_default": "'{}'::jsonb"
+    },
+    {
+      "column_name": "profile_type",
+      "data_type": "character varying",
+      "character_maximum_length": 10,
+      "is_nullable": "NO",
+      "column_default": "'child'::character varying"
+    }
+  ],
+  "protected_tables": [
+    {
+      "table": "users",
+      "owner": "postgres",
+      "rls": true,
+      "force_rls": false,
+      "policies": 0
+    },
+    {
+      "table": "reading_profiles",
+      "owner": "postgres",
+      "rls": true,
+      "force_rls": false,
+      "policies": 0
+    },
+    {
+      "table": "reading_progress",
+      "owner": "postgres",
+      "rls": true,
+      "force_rls": false,
+      "policies": 0
+    },
+    {
+      "table": "favorites",
+      "owner": "postgres",
+      "rls": true,
+      "force_rls": false,
+      "policies": 0
+    },
+    {
+      "table": "alembic_version",
+      "owner": "postgres",
+      "rls": true,
+      "force_rls": false,
+      "policies": 0
+    }
+  ],
+  "backend_account_admin_authorization": "passed_against_actual_runtime_database_connection",
+  "live_supabase_login_tested": false,
+  "direct_read_denials": 10,
+  "backend_family_flag": false,
+  "frontend_family_flags": false
+}
