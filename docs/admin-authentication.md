@@ -1,5 +1,7 @@
 # Autenticação administrativa
 
+O Bloco FAM-01/1.1 extraiu a verificação JWT para `backend/app/core/auth.py` e o cliente Supabase para `frontend/src/lib/supabase.ts`. Os caminhos administrativos preservam sua autorização/reexportação. Não há um segundo cliente nem sessão separada. Veja [family-auth-foundation.md](family-auth-foundation.md) para os novos endpoints de conta e a migration aditiva de nome, ainda não aplicada remotamente.
+
 ## Arquitetura e segurança
 
 A área `/admin` tem layout separado do aplicativo público. `/admin/login` autentica com e-mail e senha pelo SDK oficial do Supabase Auth. O SDK restaura e renova a sessão; o frontend envia o access token via Bearer para `GET /api/v1/admin/me` e só mostra a área após uma resposta autorizada. O FastAPI verifica assinatura, algoritmo permitido, `iss`, `aud`, `exp`, `iat` e `sub` UUID; para ES256/RS256 obtém a chave pública do JWKS do projeto configurado. Para instalações legadas HS256, o segredo de assinatura deve ser configurado exclusivamente no backend. O backend consulta `users.auth_provider_subject` e exige `users.role = 'admin'`; um token ausente/inválido retorna 401, uma identidade sem permissão retorna 403. Não há endpoint de promoção nem senha armazenada na aplicação.

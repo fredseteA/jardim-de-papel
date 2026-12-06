@@ -22,7 +22,7 @@ function setup() {
 describe('PWA mínima e cache isolado', () => {
   it('deixa API, administração, credenciais, mídia e outros domínios fora do cache', () => {
     const worker=setup();
-    for(const url of ['/api/v1/stories','/admin/login','/admin/reset-password','/auth/callback','/assets/stories/cena.webp','https://supabase.example.test/auth/v1/token'])expect(worker.request(url).respondWith).not.toHaveBeenCalled();
+    for(const url of ['/api/v1/stories','/api/v1/transport/health','/api/v1/transport/cookies','/api/gateway?__jdp_path=transport/health','/admin/login','/admin/reset-password','/auth/callback','/assets/stories/cena.webp','https://supabase.example.test/auth/v1/token'])expect(worker.request(url).respondWith).not.toHaveBeenCalled();
     expect(worker.request('/assets/app.js','cors','POST').respondWith).not.toHaveBeenCalled();
     expect(worker.request('/assets/app.js','cors','GET',true).respondWith).not.toHaveBeenCalled();
   });

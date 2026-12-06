@@ -20,3 +20,6 @@ __pycache__/
 .uv-cache*/
 *.egg-info/
 
+
+# Claude Code (configuração pessoal)
+.claude/settings.local.json

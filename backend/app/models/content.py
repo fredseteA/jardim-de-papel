@@ -2,7 +2,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from typing import Any
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, JSON, Numeric, String, Text, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -101,15 +101,29 @@ class User(Timestamped, Base):
     __tablename__ = "users"
     __table_args__ = (CheckConstraint("role IN ('reader', 'admin')", name="ck_users_role"),)
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    # Apenas identificador do provedor futuro; sem senha ou cadastro público nesta etapa.
+    # Supabase Auth identity; credentials are never stored in application users.
     auth_provider_subject: Mapped[str | None] = mapped_column(String(255), unique=True)
+    display_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     role: Mapped[str] = mapped_column(String(20), default="reader", server_default="reader")
 
 class ReadingProfile(Timestamped, Base):
     __tablename__ = "reading_profiles"
+    __table_args__ = (
+        CheckConstraint("profile_type IN ('adult', 'child')", name='ck_reading_profiles_type'),
+        CheckConstraint("avatar_key IN ('book','rabbit','fox','owl','deer','bird','flower')", name='ck_reading_profiles_avatar'),
+        CheckConstraint("jsonb_typeof(preferences) = 'object'", name='ck_reading_profiles_preferences_object').ddl_if(dialect='postgresql'),
+        Index('uq_reading_profiles_active_adult', 'user_id', unique=True,
+              postgresql_where=text("profile_type = 'adult' AND archived_at IS NULL"),
+              sqlite_where=text("profile_type = 'adult' AND archived_at IS NULL")),
+        Index('ix_reading_profiles_owner_archived', 'user_id', 'archived_at'),
+    )
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     display_name: Mapped[str] = mapped_column(String(80))
+    profile_type: Mapped[str] = mapped_column(String(10), nullable=False, default='child', server_default='child')
+    avatar_key: Mapped[str] = mapped_column(String(32), nullable=False, default='book', server_default='book')
+    preferences: Mapped[dict[str, Any]] = mapped_column(JSON().with_variant(JSONB(), 'postgresql'), nullable=False, default=dict, server_default=text("'{}'"))
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 class ReadingProgress(Timestamped, Base):
     __tablename__ = "reading_progress"

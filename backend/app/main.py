@@ -8,6 +8,9 @@ from app.api.v1.admin import router as admin_router
 from app.api.v1.admin_stories import router as admin_stories_router
 from app.api.v1.admin_content import router as admin_content_router
 from app.api.v1.admin_media import router as admin_media_router
+from app.api.v1.accounts import router as accounts_router
+from app.api.v1.reading_profiles import router as reading_profiles_router
+from app.api.v1.transport import router as transport_router
 from app.core.database import verify_connection
 
 app = FastAPI(title="Jardim de Papel API", version="0.1.0")
@@ -17,6 +20,9 @@ app.include_router(admin_router)
 app.include_router(admin_stories_router)
 app.include_router(admin_content_router)
 app.include_router(admin_media_router)
+app.include_router(accounts_router)
+app.include_router(reading_profiles_router)
+app.include_router(transport_router)
 
 @app.exception_handler(SQLAlchemyError)
 def database_error(_request: Request, _error: SQLAlchemyError):

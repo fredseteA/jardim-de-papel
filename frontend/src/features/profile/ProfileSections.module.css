@@ -1,0 +1,45 @@
+.identityCard {
+  position: relative;
+  overflow: hidden;
+  padding: 1.1rem;
+  border: 1px solid #b6c89b80;
+  border-radius: 1.5rem;
+  background: linear-gradient(125deg, #dce9c8, #c5d9b4);
+  box-shadow: 0 6px 22px #38542b0b;
+}
+.identityCard::after { position: absolute; content: ''; width: 10rem; height: 10rem; right: -4rem; top: -7rem; border: 1px solid #fff9; border-radius: 50%; pointer-events: none; }
+.identity { display: flex; align-items: center; gap: .85rem; }
+.identityText { min-width: 0; flex: 1; }
+.avatar { position: relative; display: grid; place-items: center; flex: none; width: 3.6rem; height: 3.6rem; border: 2px solid #f4f8e9; border-radius: 50%; background: #fffdf3; color: #366345; }
+.avatarLeaf { position: absolute; right: -.15rem; bottom: -.1rem; display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border: 2px solid #dce9c8; border-radius: 50%; background: #e4bd68; }
+.kicker { color: #3e5c3a; font-size: .8rem; line-height: 1.4; }
+.identity h2 { margin: .2rem 0 .3rem; font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1.15; overflow-wrap: anywhere; }
+.fullName, .email { margin: .2rem 0 0; font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.email { font-size: .85rem; color: #3e5c3a; }
+.edit, .retry { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; max-width: 100%; padding: .55rem .9rem; border: 1px solid #a4b58f; border-radius: 999px; background: #fffef9; color: var(--profile-ink); font: inherit; font-size: .85rem; text-decoration: none; text-align: center; cursor: pointer; transition: background-color 160ms ease; }
+.edit { margin-top: .9rem; }
+.retry { margin-top: .4rem; border-radius: .65rem; }
+.edit:hover, .retry:hover { background: #f4f7eb; }
+.edit:active { transform: scale(.985); }
+.section { margin-top: 1.5rem; }
+.section > h2 { margin: 0 0 .7rem; font-size: 1.5rem; line-height: 1.2; }
+.family, .library { padding: 1rem; border: 1px solid #d4dfc7; border-radius: 1.25rem; background: #e8efdd; }
+.family, .libraryIntro { display: flex; align-items: flex-start; gap: .75rem; }
+.family > div, .libraryIntro > div { min-width: 0; }
+.icon { display: grid; place-items: center; flex: none; width: 2.65rem; height: 2.65rem; border-radius: 50%; background: #f8fbef; color: #45673c; }
+.family h3, .library h3 { margin: 0; font-size: 1.15rem; line-height: 1.3; }
+.family p, .library p { margin: .3rem 0 0; color: var(--profile-muted); font-size: .9rem; line-height: 1.55; overflow-wrap: anywhere; }
+.library { background: var(--profile-surface); border-color: #e1e6d6; }
+.library .icon { background: #e8efda; }
+.libraryLink { display: inline-flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 44px; margin-top: .8rem; padding: .55rem .9rem; border: 1px solid #cad6bb; border-radius: 999px; color: #254e36; background: #f5f8ee; text-decoration: none; font-size: .9rem; transition: background-color 160ms ease; }
+.libraryLink:hover { background: #e8efda; }
+.libraryLink svg { flex: none; }
+.library .activityNote { margin-top: .9rem; padding-top: .85rem; border-top: 1px solid #e4e8dc; font-size: .85rem; }
+@media (min-width: 48rem) {
+  .identityCard { padding: 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; }
+  .avatar { width: 4.5rem; height: 4.5rem; }
+  .edit { margin-top: 0; }
+  .family, .library { padding: 1.25rem; }
+  .section { margin-top: 1.75rem; }
+}
+@media (prefers-reduced-motion: reduce) { .edit, .retry, .libraryLink { transition: none; } .edit:active { transform: none; } }

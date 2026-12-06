@@ -1,0 +1,14 @@
+{
+  "name": "jardim-de-papel-local",
+  "private": true,
+  "description": "Ambiente de desenvolvimento local. O aplicativo fica em frontend/ e backend/.",
+  "scripts": {
+    "local:setup": "node scripts/local.mjs setup",
+    "local:start": "node scripts/local.mjs start",
+    "local:stop": "node scripts/local.mjs stop",
+    "local:reset": "node scripts/local.mjs reset"
+  },
+  "devDependencies": {
+    "supabase": "3.5.0"
+  }
+}
