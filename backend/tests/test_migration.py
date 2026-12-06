@@ -1,3 +1,4 @@
+import re
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from unittest.mock import patch
@@ -35,4 +36,8 @@ def test_initial_migration_is_create_only_on_upgrade():
             assert any(sql.startswith('CREATE TABLE users (') for sql in statements)
             continue
         historical = initial_profile if table.name == 'reading_profiles' else table
-        assert str(CreateTable(historical).compile(dialect=postgresql.dialect())).strip() in statements
+        sql = str(CreateTable(historical).compile(dialect=postgresql.dialect())).strip()
+        if table.name == 'reading_progress':
+            # reader_mode and its CHECK were added by 0008.
+            sql = re.sub(r'\n\t[^\n]*reader_mode[^\n]*', '', sql)
+        assert sql in statements

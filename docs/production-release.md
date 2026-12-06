@@ -41,7 +41,7 @@ Só continue após o backup terminar sem erro.
 
 `READING_PROFILES_ENABLED` (backend) e `VITE_READING_PROFILES_ENABLED` (frontend) ficam desligadas em produção até a interface de perfis (FAM-02, entrega 2) ser aprovada. Para ligar:
 
-1. Confirmar que a migration `0007_parental_grants` já está aplicada (`alembic current`).
+1. Confirmar que a migration `0008_reading_progress_mode` já está aplicada (`alembic current`). Ela só adiciona a coluna `reader_mode` em `reading_progress`, com valor padrão, e deve ir para produção antes do merge do LEI-14.
 2. No painel do Supabase Auth, conferir se a política de sessão única está desligada. Se estiver ligada, a confirmação do responsável derruba a sessão original. Veja [family-parental-authorization.md](family-parental-authorization.md).
 3. Ligar primeiro a flag do backend e depois a do frontend.
 

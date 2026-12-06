@@ -1,3 +1,22 @@
+# Atualização LEI-14 (progresso por perfil)
+
+Cada perfil ativo tem o próprio progresso por história, salvo no servidor e válido em qualquer aparelho da conta:
+
+- `GET /api/v1/reading-profiles/{profile_id}/progress/{story_id}`: 200 com `{story_id, chapter_id, scene_id, mode, percentage, completed, last_read_at}`, ou 204 quando não há progresso, a história não está publicada ou a página salva saiu da ordem da história.
+- `PUT` na mesma rota, com `{chapter_id, scene_id, mode, completed}`. O servidor confere que a história está publicada, que a cena é do capítulo e o capítulo é da história, calcula a porcentagem pela posição (capítulos e cenas por `display_order`) e só aceita `completed` na última página. Grava um registro por perfil e história; a última gravação vence.
+- `DELETE` na mesma rota: recomeçar (204, idempotente).
+
+Essas rotas **não pedem a confirmação do responsável**: basta a sessão válida e um perfil ativo da própria conta. Perfil de outra conta, arquivado ou inexistente devolve 404. Respostas com `Cache-Control: private, no-store`. O modo de leitura (`immersive` ou `traditional`) fica na coluna `reader_mode`, criada pela migration `0008_reading_progress_mode`. Como antes, cena ou capítulo com progresso salvo não pode ser excluído no editor (409); com o progresso por perfil isso passa a acontecer de verdade.
+
+**Frontend** (`frontend/src/features/reading-progress/`):
+
+- **Com perfil ativo** (flag ligada, sessão e perfil escolhido), o progresso das histórias vindas da API fica no servidor. Cada perfil tem uma cópia local privada (`privateStorageKey`), apagada no logout, que serve para começar sem esperar e para quando o servidor falhar.
+- **Sem perfil ativo** (flag desligada, sem login, nenhum perfil escolhido ou falha ao carregar os perfis) continua valendo o progresso do aparelho, igual a antes. O progresso antigo do aparelho **não** é copiado para nenhum perfil, porque o aparelho pode ser dividido entre crianças. Histórias demonstrativas, fora da API, também ficam no aparelho.
+- **Abertura da história:** enquanto o servidor responde, o botão fica ocupado (`aria-busy`, "Buscando onde você parou…"). "Recomeçar" e "Ler novamente" apagam o progresso no servidor.
+- **Leitor:** a página de leitura carrega o progresso em paralelo com a preparação da mídia. As mudanças de página são agrupadas e enviadas 1,5 s depois da última. Concluir e recomeçar vão na hora. Ao sair do leitor ou esconder a página, o que está pendente é enviado com `keepalive`. Trocar de perfil reinicia o leitor com o progresso do novo perfil.
+- **Retomada (LEI-07):** a tela de abertura aparece sempre. Na primeira leitura ela mostra só "Começar a aventura". Quando há progresso, mostra "Você parou no capítulo X de Y · N%", com uma barra decorativa, e o botão "Continuar a aventura" (o resumo vira a descrição acessível do botão). Se a história foi concluída, mostra "Você já terminou esta história." e "Ler novamente". Abrir direto no leitor a partir das listas ficou fora, porque exigiria uma rota de progresso de todas as histórias.
+- **Falhas:** não aparece aviso. A mudança fica marcada como pendente na cópia local e é reenviada na próxima gravação ou abertura, sem ser sobrescrita pelo servidor. Recusas definitivas (4xx, exceto 401, 408 e 429) não são reenviadas.
+
 # Atualização FAM-02
 
 Criar, editar, arquivar e restaurar perfis agora têm rotas: `POST /api/v1/reading-profiles` (201), `PATCH /api/v1/reading-profiles/{id}`, `POST /api/v1/reading-profiles/{id}/archive` e `POST /api/v1/reading-profiles/{id}/restore`. Todas exigem a confirmação do responsável descrita em [family-parental-authorization.md](family-parental-authorization.md). Continua não existindo exclusão física. A gestão pela interface fica em `/perfil/perfis`. No ambiente local, `npm run local:setup` liga as duas flags; em produção elas continuam desligadas. As seções abaixo são o registro histórico do Bloco 2.3.

@@ -133,7 +133,7 @@ def test_real_cli_upgrade_head_secures_every_application_table(database):
     engine, url, _, _ = database
     upgrade(url, 'head')
     with engine.begin() as c:
-        assert revision(c) == '0007_parental_grants'
+        assert revision(c) == '0008_reading_progress_mode'
         for table in ALL_SECURED:
             assert c.execute(text('SELECT relrowsecurity AND NOT relforcerowsecurity FROM pg_class WHERE oid=to_regclass(:table)'), {'table': f'public.{table}'}).scalar_one()
             for role in ('anon', 'authenticated'):

@@ -18,6 +18,10 @@ def test_health_and_only_read_routes():
     for path, methods in spec["paths"].items():
         if path.startswith(('/api/v1/admin/', '/api/v1/account/')):
             continue
+        if path == '/api/v1/reading-profiles/{profile_id}/progress/{story_id}':
+            # Per-profile progress: owner-scoped, no guardian confirmation (test_reading_progress.py).
+            assert set(methods) == {"get", "put", "delete"}, path
+            continue
         if path.startswith('/api/v1/reading-profiles'):
             # Authenticated family writes, behind the guardian confirmation (test_parental.py).
             assert set(methods) <= {"get", "post", "patch"}, path

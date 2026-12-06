@@ -31,7 +31,11 @@
 .cta:focus-visible { outline: 3px solid #b57925; outline-offset: 4px; }
 .cta:disabled { --cta-top: #316c49; --cta-bottom: #28513a; --cta-warm: #6c5c25; --cta-edge: #214232; cursor: not-allowed; box-shadow: inset 0 2px 0 rgb(255 241 190 / 24%), 0 4px 10px rgb(66 60 27 / 18%); }
 .readerNote { display: flex; align-items: center; justify-content: center; gap: .35rem; margin: .65rem 0 0; color: #5b543f; font-family: 'Nunito', system-ui, sans-serif; font-size: 14px; font-weight: 700; line-height: 1.3; }
-.restart { min-height: 2.75rem; margin-top: .4rem; border: 0; background: transparent; color: #28513a; font: 700 .85rem/1.3 'Nunito', system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
+.resume { margin: 0 0 .75rem; color: #3f3a2b; font-family: 'Nunito', system-ui, sans-serif; font-size: 15px; font-weight: 700; line-height: 1.35; text-align: center; }
+.resume p { margin: 0; }
+.resumeTrack { display: block; height: 6px; margin: .45rem auto 0; overflow: hidden; border-radius: 999px; background: rgb(40 81 58 / 16%); }
+.resumeTrack span { display: block; height: 100%; border-radius: inherit; background: #307a50; }
+.restart {min-height: 2.75rem; margin-top: .4rem; border: 0; background: transparent; color: #28513a; font: 700 .85rem/1.3 'Nunito', system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
 @keyframes ctaPulse { 0%, 88%, 100% { transform: scale(1); } 94% { transform: scale(1.018); } }
 @keyframes ctaGlow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
