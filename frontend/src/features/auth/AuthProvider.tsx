@@ -7,6 +7,7 @@ import { bootstrapAccount, getAccount, updateAccountName } from './account';
 import { AuthContext, type AuthState } from './AuthContext';
 import { clearPrivateState } from './privateState';
 import { sessionScope } from './sessionScope';
+import { revokeBeforeSignOut } from '../reading-profiles/parental';
 
 type State = Pick<AuthState, 'status' | 'session' | 'account' | 'accountStatus' | 'error'>;
 const empty: State = { status: 'unauthenticated', session: null, account: null, accountStatus: 'idle', error: null };
@@ -103,6 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     if (!supabase) { await receive(null, true); return; }
     const startedSubject = current.current?.user.id;
+    // Server-side guardian confirmation is revoked while the session still exists.
+    if (startedSubject) await revokeBeforeSignOut();
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) { setState(previous => ({ ...previous, status: 'error', error: 'Não foi possível encerrar a sessão. Tente novamente.' })); throw new Error('Não foi possível encerrar a sessão.'); }
     if (current.current && current.current.user.id !== startedSubject) return;

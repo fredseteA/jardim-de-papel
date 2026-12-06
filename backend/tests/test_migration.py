@@ -28,6 +28,8 @@ def test_initial_migration_is_create_only_on_upgrade():
         Column('created_at', DateTime(timezone=True), server_default=func.now(), nullable=False),
         Column('updated_at', DateTime(timezone=True), server_default=func.now(), nullable=False))
     for table in Base.metadata.sorted_tables:
+        if table.name in ('parental_challenges', 'parental_grants'):
+            continue  # Created by 0007; covered by test_parental.py.
         if table.name == 'users':
             # The initial migration predates the subsequent role column.
             assert any(sql.startswith('CREATE TABLE users (') for sql in statements)

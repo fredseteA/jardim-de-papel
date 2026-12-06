@@ -10,6 +10,7 @@ from app.api.v1.admin_content import router as admin_content_router
 from app.api.v1.admin_media import router as admin_media_router
 from app.api.v1.accounts import router as accounts_router
 from app.api.v1.reading_profiles import router as reading_profiles_router
+from app.api.v1.parental import router as parental_router
 from app.api.v1.transport import router as transport_router
 from app.core.database import verify_connection
 
@@ -22,6 +23,7 @@ app.include_router(admin_content_router)
 app.include_router(admin_media_router)
 app.include_router(accounts_router)
 app.include_router(reading_profiles_router)
+app.include_router(parental_router)
 app.include_router(transport_router)
 
 @app.exception_handler(SQLAlchemyError)

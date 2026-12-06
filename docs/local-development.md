@@ -14,7 +14,7 @@ cd backend; .venv312\Scripts\python -m pip install -e ".[test]"; cd ..
 npm run local:setup
 ```
 
-O primeiro `local:setup` baixa alguns GB. Ele sobe o Supabase local, configura os `.env`, aplica as migrations e cria dados de teste. Um `.env` que aponte para outro ambiente é guardado como `.env.remoto`.
+O primeiro `local:setup` baixa alguns GB. Ele sobe o Supabase local, configura os `.env`, aplica as migrations e cria dados de teste. Um `.env` que aponte para outro ambiente é guardado como `.env.remoto`. Ele também liga os perfis de leitura (`READING_PROFILES_ENABLED` e `VITE_READING_PROFILES_ENABLED`) só no ambiente local. Para alterar perfis, o app pede a senha do responsável; com a conta de teste, use `JardimLocal2026`.
 
 ## Uso diário
 

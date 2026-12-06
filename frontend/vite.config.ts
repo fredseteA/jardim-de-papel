@@ -21,6 +21,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
   return {
     plugins: [sameOriginProxy(env.JDP_PROXY_UPSTREAM), react(), tailwindcss(), pwaPlugin()],
     server: {host:'127.0.0.1'},
-    test: { environment: 'jsdom', setupFiles: './src/test/setup.ts', globals: true },
+    // Os testes não dependem das flags do .env local (local:setup liga os perfis).
+    test: { environment: 'jsdom', setupFiles: './src/test/setup.ts', globals: true, env: { VITE_READING_PROFILES_ENABLED: 'false' } },
   };
 });

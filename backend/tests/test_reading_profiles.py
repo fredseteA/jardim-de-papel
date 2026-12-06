@@ -169,7 +169,7 @@ def test_catalog_is_stable_and_does_not_accept_urls():
     assert [key for key, _ in AVATARS] == ['book','rabbit','fox','owl','deer','bird','flower']
 
 
-def test_http_read_routes_and_public_mutation_absence(domain, monkeypatch):
+def test_http_read_routes_and_writes_without_session(domain, monkeypatch):
     db, owner, other = domain
     own = create(db, owner)
     foreign = create(db, other)
@@ -189,8 +189,11 @@ def test_http_read_routes_and_public_mutation_absence(domain, monkeypatch):
             assert client.get(f'/api/v1/reading-profiles/{foreign.id}',headers=headers).status_code == 404
             assert client.get('/api/v1/reading-profiles/avatars',headers=headers).status_code == 200
             assert client.get('/api/v1/reading-profiles?status=invalid',headers=headers).status_code == 422
-            for method,path in [('post','/api/v1/reading-profiles'),('patch',f'/api/v1/reading-profiles/{own.id}'),('delete',f'/api/v1/reading-profiles/{own.id}')]:
-                assert getattr(client,method)(path,headers=headers).status_code == 405
+            # Profiles are archived, never deleted. Writes are covered by test_parental.py.
+            assert client.delete(f'/api/v1/reading-profiles/{own.id}',headers=headers).status_code == 405
+            # A token without session_id can read but never write.
+            denied = client.post('/api/v1/reading-profiles',headers=headers,json={'display_name':'Sem sessão'})
+            assert denied.status_code == 403 and denied.json()['detail']['code'] == 'parental_verification_required'
             monkeypatch.setattr(api, 'get_settings', lambda: SimpleNamespace(reading_profiles_enabled=False))
             assert client.get('/api/v1/reading-profiles',headers=headers).json()['detail']['code'] == 'reading_profiles_not_enabled'
     finally: app.dependency_overrides.clear()
