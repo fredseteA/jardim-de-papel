@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { Story, StoryIllustration } from '../../types/story';
 import { getEstimatedReadingMinutes } from '../../lib/readingTime';
 import { useFavorites } from '../profile/useFavorites';
-import { clearProgress, readProgress } from '../reader/logic/readerCore';
+import { useProgressStore, useStoredProgress } from '../reading-progress/useProgressStore';
+import { getSceneIndex, getScenes, type ReaderProgress } from '../reader/logic/readerCore';
 import styles from './StoryOpening.module.css';
 
 function PreviewGallery({ images }: { images: readonly StoryIllustration[] }) {
@@ -30,6 +31,18 @@ function StoryTitle({ title }: { title: string }) {
   </div>;
 }
 
+/** LEI-07: a returning reader sees where they stopped before continuing. */
+function ResumeSummary({ story, progress }: { story: Story; progress: ReaderProgress }) {
+  if (progress.completed) return <p id="resume-status" className={styles.resume}>Você já terminou esta história.</p>;
+  const scenes = getScenes(story);
+  const scene = scenes[getSceneIndex(scenes, progress.chapterId, progress.pageId)];
+  const chapters = new Set(scenes.map(item => item.chapter.id)).size;
+  return <div id="resume-status" className={styles.resume}>
+    <p>Você parou no capítulo {scene.chapterIndex + 1} de {chapters} · {progress.percentage}%</p>
+    <span className={styles.resumeTrack} aria-hidden="true"><span style={{ width: `${progress.percentage}%` }} /></span>
+  </div>;
+}
+
 export function StoryOpening({ story }: { story: Story }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -39,9 +52,10 @@ export function StoryOpening({ story }: { story: Story }) {
   const cover = story.coverImage?.mobile ?? story.coverImage?.desktop;
   const pageCount = story.chapters.reduce((count, chapter) => count + chapter.pages.length, 0);
   const estimatedMinutes = getEstimatedReadingMinutes(story);
-  const progress = readProgress(story);
+  const store = useProgressStore();
+  const { loading, progress } = useStoredProgress(story, store);
   const startReading = (restart = false) => {
-    if (restart || progress?.completed) clearProgress(story.id);
+    if (store && (restart || progress?.completed)) store.clear(story.id);
     navigate(`/historias/${story.slug}/ler`, { state: { returnTo, suggestOrientation: true } });
   };
   const goBack = () => {
@@ -68,10 +82,11 @@ export function StoryOpening({ story }: { story: Story }) {
           {story.synopsis && <p className={styles.synopsis}>{story.synopsis}</p>}
           <PreviewGallery images={story.presentationMedia?.previewImages ?? []} />
           <div className={styles.ctaWrap}>
-            <button className={styles.cta} type="button" disabled={pageCount === 0} aria-describedby={pageCount === 0 ? 'reader-status' : undefined} onClick={() => startReading()}>
-              {progress?.completed ? 'Ler novamente' : progress ? 'Continuar a aventura' : 'Começar a aventura'}
+            {!loading && progress && pageCount > 0 && <ResumeSummary story={story} progress={progress} />}
+            <button className={styles.cta} type="button" disabled={pageCount === 0 || loading} aria-busy={loading || undefined} aria-describedby={pageCount === 0 ? 'reader-status' : !loading && progress ? 'resume-status' : undefined} onClick={() => startReading()}>
+              {loading ? 'Buscando onde você parou…' : progress?.completed ? 'Ler novamente' : progress ? 'Continuar a aventura' : 'Começar a aventura'}
             </button>
-            {progress && !progress.completed && <button className={styles.restart} type="button" onClick={() => startReading(true)}>Recomeçar história</button>}
+            {!loading && progress && !progress.completed && <button className={styles.restart} type="button" onClick={() => startReading(true)}>Recomeçar história</button>}
             {pageCount === 0 && <p id="reader-status" className={styles.readerNote}><Clock3 size={16} aria-hidden="true" /> Leitor em preparação</p>}
           </div>
         </div>

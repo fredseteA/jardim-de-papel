@@ -9,6 +9,7 @@ import { StoryReader } from '../features/reader/StoryReader';
 import { ReaderEntry } from '../features/reader/ReaderEntry';
 import { StoryPreparation } from '../features/reader/preparation/StoryPreparation';
 import { AdventureLoading } from '../features/reader/preparation/AdventureLoading';
+import { useProgressStore, useStoredProgress } from '../features/reading-progress/useProgressStore';
 
 export function ReaderPage() {
   const location = useLocation();
@@ -21,7 +22,10 @@ export function ReaderPage() {
   const state = location.state as { returnTo?: unknown; suggestOrientation?: unknown } | null;
   const returnTo = typeof state?.returnTo === 'string' && state.returnTo.startsWith('/') && !state.returnTo.startsWith('//') ? state.returnTo : '/biblioteca';
   const back = () => navigate(`/historias/${slug ?? ''}`, { replace: true, state: { returnTo } });
+  // Loaded in parallel with the media preparation (LEI-14).
+  const store = useProgressStore();
+  const saved = useStoredProgress(story, store);
   if (!story) return <AdventureLoading error={result.error} onRetry={result.retry} onBack={back} />;
   migrateLegacyProgress(story);
-  return <StoryPreparation key={story.id} story={story} additionalSources={sources} onBack={back}>{prepared => <ReaderEntry suggestOrientation={state?.suggestOrientation === true}><StoryReader story={prepared} /></ReaderEntry>}</StoryPreparation>;
+  return <StoryPreparation key={story.id} story={story} additionalSources={sources} onBack={back}>{prepared => saved.loading || !store ? <AdventureLoading title={story.title} onBack={back} /> : <ReaderEntry suggestOrientation={state?.suggestOrientation === true}><StoryReader key={store.key} story={prepared} progressStore={store} initialProgress={store.remote ? saved.progress : undefined} /></ReaderEntry>}</StoryPreparation>;
 }

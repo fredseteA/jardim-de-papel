@@ -8,7 +8,8 @@ import { ReaderDialogs } from './ReaderDialogs';
 import { ReaderAudio } from './ReaderAudio';
 import { TraditionalReader } from './TraditionalReader';
 import { getStoryPages } from './logic/navigation';
-import { clearProgress, getSceneIndex, getScenes, nextScene, previousScene, readProgress, readReaderSettings, writeProgress, writeReaderSettings, type ReaderMode, type ReaderSettings } from './logic/readerCore';
+import { getSceneIndex, getScenes, nextScene, previousScene, readReaderSettings, writeReaderSettings, type ReaderMode, type ReaderProgress, type ReaderSettings } from './logic/readerCore';
+import { deviceProgressStore, type ProgressStore } from '../reading-progress/progressStore';
 import styles from './StoryReader.module.css';
 
 function useReducedMotion() {
@@ -23,13 +24,14 @@ function useReducedMotion() {
   return reduced;
 }
 
-export function StoryReader({ story }: { story: Story }) {
+/** `initialProgress` comes already loaded by the page; without it, the store's local copy is used. */
+export function StoryReader({ story, progressStore = deviceProgressStore, initialProgress: loadedProgress }: { story: Story; progressStore?: ProgressStore; initialProgress?: ReaderProgress | null }) {
   const navigate = useNavigate();
   const location = useLocation();
   const returnTo = typeof (location.state as { returnTo?: unknown } | null)?.returnTo === 'string' && (location.state as { returnTo: string }).returnTo.startsWith('/') && !(location.state as { returnTo: string }).returnTo.startsWith('//') ? (location.state as { returnTo: string }).returnTo : '/biblioteca';
   const scenes = useMemo(() => getScenes(story), [story]);
   const pages = useMemo(() => getStoryPages(story), [story]);
-  const [initialProgress] = useState(() => readProgress(story));
+  const [initialProgress] = useState(() => loadedProgress === undefined ? progressStore.cached(story) : loadedProgress);
   const [index, setIndex] = useState(() => initialProgress ? getSceneIndex(scenes, initialProgress.chapterId, initialProgress.pageId) : 0);
   const [mode, setMode] = useState<ReaderMode>(() => initialProgress?.mode ?? 'immersive');
   const [completed, setCompleted] = useState(() => initialProgress?.completed ?? false);
@@ -47,8 +49,16 @@ export function StoryReader({ story }: { story: Story }) {
   const revealed = !!scene && (reducedMotion || scene.page.presentation?.textEffect === 'none' || revealedPage === scene.page.id);
 
   useEffect(() => {
-    if (scene) writeProgress(story, index, mode, completed);
-  }, [story, scene, index, mode, completed]);
+    if (scene) progressStore.save(story, index, mode, completed);
+  }, [progressStore, story, scene, index, mode, completed]);
+  // Debounced server saves go out when leaving the reader or hiding the page.
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') progressStore.flush(); };
+    const onPageHide = () => progressStore.flush();
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onPageHide);
+    return () => { document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', onPageHide); progressStore.flush(); };
+  }, [progressStore]);
   useEffect(() => { writeReaderSettings(settings); }, [settings]);
   useEffect(() => {
     if (!scene || revealed) return;
@@ -94,7 +104,7 @@ export function StoryReader({ story }: { story: Story }) {
   }, [advance, completed, dialog, goTo, index, mode, pendingChapter, scenes]);
 
   const restart = () => {
-    clearProgress(story.id);
+    progressStore.clear(story.id);
     setDialog(null);
     setPendingChapter(null);
     setCompleted(false);
