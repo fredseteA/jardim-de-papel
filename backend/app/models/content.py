@@ -127,7 +127,7 @@ class ReadingProfile(Timestamped, Base):
 
 class ReadingProgress(Timestamped, Base):
     __tablename__ = "reading_progress"
-    __table_args__ = (UniqueConstraint("reading_profile_id", "story_id", name="uq_progress_profile_story"), ForeignKeyConstraint(["story_id", "chapter_id"], ["chapters.story_id", "chapters.id"], name="fk_progress_story_chapter"), ForeignKeyConstraint(["chapter_id", "scene_id"], ["scenes.chapter_id", "scenes.id"], name="fk_progress_chapter_scene"), CheckConstraint("completion_percentage >= 0 AND completion_percentage <= 100", name="ck_progress_percentage"), CheckConstraint("scene_id IS NULL OR chapter_id IS NOT NULL", name="ck_progress_scene_chapter"))
+    __table_args__ = (UniqueConstraint("reading_profile_id", "story_id", name="uq_progress_profile_story"), ForeignKeyConstraint(["story_id", "chapter_id"], ["chapters.story_id", "chapters.id"], name="fk_progress_story_chapter"), ForeignKeyConstraint(["chapter_id", "scene_id"], ["scenes.chapter_id", "scenes.id"], name="fk_progress_chapter_scene"), CheckConstraint("completion_percentage >= 0 AND completion_percentage <= 100", name="ck_progress_percentage"), CheckConstraint("scene_id IS NULL OR chapter_id IS NOT NULL", name="ck_progress_scene_chapter"), CheckConstraint("reader_mode IN ('immersive','traditional')", name="ck_progress_reader_mode"))
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     reading_profile_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("reading_profiles.id", ondelete="CASCADE"))
     story_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stories.id", ondelete="CASCADE"))
@@ -136,6 +136,8 @@ class ReadingProgress(Timestamped, Base):
     completion_percentage: Mapped[float] = mapped_column(Numeric(5, 2), default=0, server_default="0")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Added by 0008: the profile resumes in the same reader mode on any device.
+    reader_mode: Mapped[str] = mapped_column(String(20), nullable=False, default="immersive", server_default="immersive")
 
 class Favorite(Base):
     __tablename__ = "favorites"

@@ -13,6 +13,8 @@ from app.modules.reading_profiles.catalog import AVATARS
 from app.modules.reading_profiles.schemas import AvatarOut, ProfileCreate, ProfileOut, ProfileStatus, ProfileUpdate
 from app.modules.reading_profiles.security import FamilyOwner, resolve_owner
 from app.modules.reading_profiles import service
+from app.modules.reading_progress import service as progress
+from app.modules.reading_progress.schemas import ProgressOut, ProgressWrite
 
 
 def profiles_enabled():
@@ -87,3 +89,27 @@ def archive_profile(profile_id: UUID, owner: Owner, session: DB, parental: Paren
 def restore_profile(profile_id: UUID, owner: Owner, session: DB, parental: Parental, response: Response):
     private(response)
     return service.restore_profile(session, owner, profile_id, parental=parental)
+
+
+# Progress (LEI-14): an active profile of the account is enough; no guardian grant.
+def no_content() -> Response:
+    return Response(status_code=204, headers={'Cache-Control': 'private, no-store'})
+
+
+@router.get('/{profile_id}/progress/{story_id}', response_model=ProgressOut, responses={204: {'description': 'Sem progresso salvo.'}})
+def story_progress(profile_id: UUID, story_id: UUID, owner: Owner, session: DB, response: Response):
+    private(response)
+    result = progress.get_progress(session, owner, profile_id, story_id)
+    return no_content() if result is None else result
+
+
+@router.put('/{profile_id}/progress/{story_id}', response_model=ProgressOut)
+def save_story_progress(profile_id: UUID, story_id: UUID, payload: ProgressWrite, owner: Owner, session: DB, response: Response):
+    private(response)
+    return progress.save_progress(session, owner, profile_id, story_id, payload)
+
+
+@router.delete('/{profile_id}/progress/{story_id}', status_code=204)
+def clear_story_progress(profile_id: UUID, story_id: UUID, owner: Owner, session: DB):
+    progress.clear_progress(session, owner, profile_id, story_id)
+    return no_content()
