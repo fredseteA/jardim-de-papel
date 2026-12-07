@@ -1,5 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Chewy&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap');
+/* Andika: designed for beginning readers (single-storey a and g); used only for story text. */
+@import url('https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400&display=swap');
 @import 'tailwindcss';
 
 @theme {
@@ -11,6 +13,7 @@
   --color-ink: #1f2a24;
   --font-sans: 'Chewy', Georgia, serif;
   --font-editorial: 'Chewy', Georgia, serif;
+  --font-reading: 'Andika', 'Nunito', system-ui, sans-serif;
   --radius-card: 1rem;
   --shadow-card: 0 4px 16px rgb(23 59 44 / 8%);
 }
@@ -21,4 +24,9 @@ body, #root, p, label { font-family: var(--font-editorial); }
 body { margin: 0; min-width: 320px; }
 button, input, textarea, select { font: inherit; }
 :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 3px; }
+/* "Opening the book" (story cover -> reader): the cover grows and fades as the page arrives. */
+html[data-transition='open-book']::view-transition-old(root) { animation: open-book-out .45s cubic-bezier(.4,0,.2,1) both; transform-origin: 30% 40%; }
+html[data-transition='open-book']::view-transition-new(root) { animation: open-book-in .45s .08s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes open-book-out { to { opacity: 0; transform: scale(1.12); filter: blur(4px); } }
+@keyframes open-book-in { from { opacity: 0; transform: scale(.97); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }

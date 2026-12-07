@@ -120,7 +120,7 @@ describe('StoryReader', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
     const settings = screen.getByRole('dialog', { name: 'Ajustes de leitura' });
-    fireEvent.change(within(settings).getByLabelText('Tema'), { target: { value: 'sepia' } });
+    fireEvent.click(within(within(settings).getByRole('group', { name: 'Tema' })).getByRole('radio', { name: /Sépia/ }));
     fireEvent.click(within(settings).getByRole('button', { name: 'Fechar' }));
     expect(screen.getByRole('region', { name: 'Texto da história' })).toHaveAttribute('data-theme', 'sepia');
 
@@ -146,14 +146,16 @@ describe('StoryReader', () => {
   it('persiste contraste e movimento entre visitas', () => {
     const view = openReader();
     fireEvent.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
-    fireEvent.change(screen.getByLabelText('Contraste do texto'), { target: { value: 'light' } });
-    fireEvent.click(screen.getByLabelText('Reduzir movimentos'));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Contraste do texto' })).getByRole('radio', { name: 'Claro' }));
+    fireEvent.click(screen.getByRole('switch', { name: /Reduzir movimentos/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar texto' }));
+    expect(screen.getByRole('slider', { name: /Tamanho do texto/ })).toHaveValue('19');
     fireEvent.change(screen.getByRole('slider', { name: /Tamanho do texto/ }), { target: { value: '24' } });
     view.unmount();
     openReader();
     fireEvent.click(screen.getByRole('button', { name: 'Ajustes de leitura' }));
-    expect(screen.getByLabelText('Contraste do texto')).toHaveValue('light');
-    expect(screen.getByLabelText('Reduzir movimentos')).toBeChecked();
+    expect(within(screen.getByRole('group', { name: 'Contraste do texto' })).getByRole('radio', { name: 'Claro' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /Reduzir movimentos/ })).toBeChecked();
     expect(screen.getByRole('slider', { name: /Tamanho do texto/ })).toHaveValue('24');
   });
 
