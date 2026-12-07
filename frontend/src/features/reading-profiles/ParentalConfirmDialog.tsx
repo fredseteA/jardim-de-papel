@@ -19,7 +19,16 @@ export function ParentalConfirmDialog({ subject, onConfirmed, onCancel }: Props)
     const previous = document.activeElement;
     const node = dialog.current;
     node?.showModal(); field.current?.focus();
-    return () => { node?.close(); if (previous instanceof HTMLElement && previous.isConnected) previous.focus(); };
+    return () => {
+      node?.close();
+      // The opener may still be disabled while the page finishes its pending action
+      // (busy state): give focus back on the next frame, once it is enabled again,
+      // and only if nothing else took focus meanwhile.
+      requestAnimationFrame(() => {
+        const free = document.activeElement === null || document.activeElement === document.body;
+        if (free && previous instanceof HTMLElement && previous.isConnected && !previous.matches(':disabled')) previous.focus();
+      });
+    };
   }, []);
 
   const cancel = () => { if (inFlight.current) return; setPassword(''); onCancel(); };

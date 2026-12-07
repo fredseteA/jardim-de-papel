@@ -5,6 +5,7 @@ import { AuthContext, type AuthState } from '../auth/AuthContext';
 import { AuthenticatedApiError } from '../../lib/api/authenticatedClient';
 import { DEFAULT_READER_SETTINGS } from '../reader/logic/readerCore';
 import { FamilyProfiles } from './FamilyProfiles';
+import { ParentalConfirmDialog } from './ParentalConfirmDialog';
 import { ReadingProfileContext, type ReadingProfileState } from './ReadingProfileContext';
 import { preferencesFromReader, type ReadingProfile } from './types';
 
@@ -89,7 +90,22 @@ describe('página de perfis da família', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(api.archive).toHaveBeenCalledOnce(); expect(reading.refresh).not.toHaveBeenCalled();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('devolve o foco mesmo quando o diálogo fecha antes de a tela ser liberada', async () => {
+    // Worst ordering: the opener is still disabled (busy) when the dialog unmounts and is enabled just after.
+    const opener = document.createElement('button');
+    opener.textContent = 'Arquivar';
+    document.body.append(opener);
+    opener.focus();
+    const view = render(<ParentalConfirmDialog subject="parent" onConfirmed={vi.fn()} onCancel={vi.fn()} />);
+    opener.disabled = true;
+    view.unmount();
+    await Promise.resolve();
+    opener.disabled = false;
+    await waitFor(() => expect(opener).toHaveFocus());
+    opener.remove();
   });
 
   it('edita só o que mudou, restaura arquivados e explica conflito de adulto', async () => {
