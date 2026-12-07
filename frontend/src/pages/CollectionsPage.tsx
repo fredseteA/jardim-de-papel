@@ -69,7 +69,7 @@ export function CollectionsPage() {
             suas histórias favoritas.
           </p>
         </section>
-        {result.error && <p role="status">N�o foi poss�vel atualizar as cole��es.</p>}
+        {result.error && <p role="status">Não foi possível atualizar as coleções.</p>}
         <section className={styles.grid} aria-label="Coleções disponíveis">
           {collections.map((collection) => (
             <CollectionBrowseCard key={collection.id} collection={collection} />

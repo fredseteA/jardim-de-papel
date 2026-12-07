@@ -69,8 +69,10 @@ def collection_detail(slug: str, session: DB):
     return data
 
 @router.get("/stories", response_model=StoryPage)
-def list_stories(session: DB, limit: Limit = 20, offset: Offset = 0, collection: str | None = None, q: Annotated[str, Query(max_length=120)] = "", min_minutes: Annotated[int | None, Query(ge=0)] = None, max_minutes: Annotated[int | None, Query(ge=0)] = None):
+def list_stories(session: DB, limit: Limit = 20, offset: Offset = 0, collection: str | None = None, q: Annotated[str, Query(max_length=120)] = "", min_minutes: Annotated[int | None, Query(ge=0)] = None, max_minutes: Annotated[int | None, Query(ge=0)] = None, ids: Annotated[list[UUID] | None, Query(max_length=20)] = None):
     query = select(Story).where(Story.status == "published")
+    # Specific stories (e.g. the "Continuar lendo" row): unknown or unpublished ids are simply absent.
+    if ids: query = query.where(Story.id.in_(ids))
     if collection:
         query = query.join(CollectionStory, CollectionStory.story_id == Story.id).join(Collection, Collection.id == CollectionStory.collection_id).where(Collection.slug == collection, Collection.status == "published").order_by(CollectionStory.display_order, Story.id)
     else:

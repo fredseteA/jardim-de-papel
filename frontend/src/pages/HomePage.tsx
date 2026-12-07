@@ -3,6 +3,7 @@ import { CollectionsSection } from '../features/discovery/CollectionsSection';
 import { DiscoverStoriesSection } from '../features/discovery/DiscoverStoriesSection';
 import { ContinueReadingSection } from '../features/discovery/ContinueReadingSection';
 import { useProgressSummaries } from '../features/reading-progress/useProgressStore';
+import { useContinueReadingBooks } from '../features/discovery/useContinueReadingBooks';
 import { HomeHeader } from '../features/discovery/HomeHeader';
 import { getCollections, getStories } from '../lib/api/services';
 import { adaptBook, adaptCollection, adaptStory } from '../lib/api/adapters';
@@ -16,9 +17,10 @@ export function HomePage() {
   const storiesResult = useApi(signal => getStories(params, signal), queryKeys.stories(params));
   const collectionsResult = useApi(getCollections, queryKeys.collections);
   const reading = useProgressSummaries();
+  const books = storiesResult.data?.items.map(adaptBook) ?? [];
+  const continueBooks = useContinueReadingBooks(books, storiesResult.data ? reading.items : []);
   if (!storiesResult.data) return <ApiState {...storiesResult} />;
   const stories = storiesResult.data;
-  const books = stories.items.map(adaptBook);
   const collections = collectionsResult.data;
   return (
     <div className={styles.home}>
@@ -30,7 +32,7 @@ export function HomePage() {
           <p>Descubra contos que encantam, inspiram e ficam para sempre.</p>
         </section>
         {stories.items[0] && <FeaturedCarousel story={adaptStory(stories.items[0])} />}
-        <ContinueReadingSection books={books} progress={reading.items} />
+        <ContinueReadingSection books={continueBooks} progress={reading.items} />
         <CollectionsSection collections={collections?.items.map(adaptCollection) ?? []} />
         <DiscoverStoriesSection books={books} />
         {collectionsResult.error && <p role="status">Não foi possível atualizar as coleções. <button type="button" onClick={collectionsResult.retry}>Tentar novamente</button></p>}

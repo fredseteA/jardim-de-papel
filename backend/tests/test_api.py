@@ -63,6 +63,25 @@ def test_pagination_validation_and_public_query():
     finally:
         app.dependency_overrides.clear()
 
+def test_stories_filtered_by_ids_stay_public_and_bounded():
+    session = MagicMock()
+    session.scalars.return_value.all.return_value = []
+    app.dependency_overrides[get_session] = lambda: session
+    try:
+        first, second = uuid4(), uuid4()
+        assert client.get(f"/api/v1/stories?ids={first}&ids={second}").json()["items"] == []
+        sql = str(session.scalars.call_args.args[0].compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
+        assert "stories.status = 'published'" in sql
+        assert "stories.id IN" in sql and first.hex in sql.replace("-", "") and second.hex in sql.replace("-", "")
+        assert client.get("/api/v1/stories?ids=not-a-uuid").status_code == 422
+        too_many = "&".join(f"ids={uuid4()}" for _ in range(21))
+        assert client.get(f"/api/v1/stories?{too_many}").status_code == 422
+        client.get("/api/v1/stories?limit=5")
+        sql = str(session.scalars.call_args.args[0].compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True}))
+        assert "stories.id IN" not in sql
+    finally:
+        app.dependency_overrides.clear()
+
 def test_story_serialization_and_integrity_constraints():
     story = Story(id=uuid4(), slug="teste", title="Teste", subtitle=None, synopsis="", description="", cover_asset_id=None, hero_asset_id=None, minimum_age=None, maximum_age=None, estimated_reading_minutes=None, language="pt-BR", status="published", published_at=datetime.now(timezone.utc))
     assert StoryOut.model_validate(story).slug == "teste"
