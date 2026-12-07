@@ -125,7 +125,7 @@
 
 .text {
   color: var(--reading-text);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-reading);
   font-weight: 400;
   overflow-wrap: break-word;
 }

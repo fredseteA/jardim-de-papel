@@ -1,24 +1,82 @@
-.scene{position:relative;flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ad985c #f3ead2;padding:clamp(6px,1cqw,16px) max(6px,env(safe-area-inset-right)) clamp(10px,1cqw,16px) max(6px,env(safe-area-inset-left));box-sizing:border-box;background:#eee5cb;outline:none}
+/* Immersive scene. Mobile first: full-bleed art with a sheet of paper over its lower edge.
+ * >=960px (and phone landscape): an open book, art on the left page and text on the right. */
+.scene{
+  --scene-bg:#efe5cb;--paper:#fffaf0;--paper-edge:#e9dcbc;--ink:#243d2b;--accent:#9a6b2b;--muted:#8a7a58;
+  position:relative;flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#ad985c transparent;padding:0;box-sizing:border-box;background:var(--scene-bg);outline:none
+}
+.scene[data-theme=sepia]{--scene-bg:#e5d2ac;--paper:#f4e5c6;--paper-edge:#dcc496;--ink:#45392a;--accent:#8a5f27;--muted:#806b49}
+.scene[data-theme=dark]{--scene-bg:#0e1913;--paper:#18261f;--paper-edge:#22352b;--ink:#f3ecd8;--accent:#e2c27d;--muted:#b9b39c;scrollbar-color:#6d7c6a transparent}
 .scene:focus-visible{box-shadow:inset 0 0 0 3px #b68835}
-.spread{display:grid;grid-template-columns:minmax(0,1fr);width:min(100%,1160px);margin:0 auto;border:1px solid #c4ae784d;border-radius:20px;overflow:clip;background:#fff9e9;box-shadow:0 7px 24px #795d2421;isolation:isolate}
-.visual{position:relative;min-width:0;width:100%;align-self:start;background:#e4dec7;box-sizing:border-box;overflow:hidden}
-.visual::before{content:'';position:absolute;inset:-12px;background-image:var(--scene-art,none);background-size:cover;background-position:center;filter:blur(14px);opacity:.22;pointer-events:none}
-.imageFrame{position:absolute;inset:0;overflow:hidden}.image{display:block;width:100%;height:100%;max-width:none;object-fit:contain}
+
+.spread{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100%;width:100%;margin:0 auto;isolation:isolate}
+.visual{position:relative;min-width:0;width:100%;align-self:start;background:#d9cfae;box-sizing:border-box;overflow:hidden}
+/* The art's own colours fill any space around a contained image. */
+.visual::before{content:'';position:absolute;inset:-24px;background-image:var(--scene-art,none);background-size:cover;background-position:center;filter:blur(18px) saturate(1.1);opacity:.45;pointer-events:none}
+.imageFrame{position:absolute;inset:0;overflow:hidden;transform-origin:50% 40%}
+.image{display:block;width:100%;height:100%;max-width:none;object-fit:contain}
 .sprite{position:absolute;max-width:none;width:200%;height:200%;object-fit:contain}.sprite[data-sprite-position=top-left]{top:0;left:0}.sprite[data-sprite-position=top-right]{top:0;left:-100%}.sprite[data-sprite-position=bottom-left]{top:-100%;left:0}.sprite[data-sprite-position=bottom-right]{top:-100%;left:-100%}
-.paper{position:relative;box-sizing:border-box;min-width:0;padding:clamp(18px,2.5cqw,36px);background:#fff9e9;color:#243d2b;box-shadow:inset 0 1px 0 #c4ae784d}
-.pageMark{display:block;margin-bottom:12px;color:#957239;font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.15em}
-.text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:inherit;font-family:var(--font-editorial);font-size:var(--scene-font-size,18px);line-height:var(--reader-line-height,1.65);font-weight:400;text-shadow:none}
-.word{display:inline}.text[data-effect=words][data-revealed=false] .word{animation:wordIn .28s ease both}.text[data-effect=fade][data-revealed=false],.text[data-effect=rise][data-revealed=false]{animation:textIn .65s ease both}
-.reveal{min-height:40px;margin-top:16px;padding:.5rem 1rem;border:1px solid #a9b79d;border-radius:999px;background:#fffdf6;color:#254b35;font:600 13px/1.3 system-ui,sans-serif;cursor:pointer}.reveal:focus-visible{outline:3px solid #b68835;outline-offset:3px}
-.missingImage{height:100%;display:grid;place-items:center;padding:24px;box-sizing:border-box;color:#4c6145;text-align:center;font:500 14px/1.6 system-ui,sans-serif}
-.paper[data-contrast=dark]{background:#203b2c;color:#fff8e5;box-shadow:none}.paper[data-contrast=dark] .pageMark{color:#e2c27d}.paper[data-contrast=light]{background:#fffdf6;color:#173529}
-.scene[data-layout=spread]{display:flex;flex-direction:column}.scene[data-layout=spread] .spread{flex:none;margin-block:auto;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:stretch}.scene[data-layout=spread] .visual{position:sticky;top:0}.scene[data-layout=spread] .paper{box-shadow:inset 8px 0 14px -12px #73572580;border-left:1px solid #b79a6240}
-.scene[data-phone-landscape=true]{padding:4px max(6px,env(safe-area-inset-right)) 4px max(6px,env(safe-area-inset-left));overflow:hidden}
-.scene[data-phone-landscape=true] .spread{height:100%;min-height:0;flex:1 1 auto;margin:0 auto;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);border-radius:12px}
+
+/* Stacked: the frame is taller than wide art, so the art fills it (a little of the sides is cropped). */
+.scene[data-layout=stacked] .image{object-fit:cover;object-position:50% 40%}
+
+/* Paper: a sheet laid over the bottom of the art. */
+.paper{
+  position:relative;z-index:1;box-sizing:border-box;min-width:0;margin-top:-22px;padding:26px clamp(20px,5.5cqw,40px) 36px;
+  border-radius:24px 24px 0 0;background:var(--paper);color:var(--ink);
+  background-image:radial-gradient(120% 60% at 50% 0%,rgb(255 255 255 / 38%),transparent 70%),linear-gradient(transparent 96%,rgb(120 90 40 / 4%));
+  box-shadow:0 -14px 28px -18px rgb(40 28 10 / 45%)
+}
+.paper::before{content:'';position:absolute;top:9px;left:50%;width:38px;height:4px;border-radius:99px;background:var(--paper-edge);transform:translateX(-50%)}
+.paper>*{max-width:40rem;margin-inline:auto}
+
+.chapterHeading{display:grid;gap:2px;margin-bottom:14px;text-align:center}
+.chapterHeading span{color:var(--accent);font:700 11px/1.3 var(--font-reading);letter-spacing:.18em;text-transform:uppercase}
+.chapterHeading h2{margin:0;color:var(--ink);font-family:var(--font-editorial);font-size:clamp(1.35rem,4.6cqw,1.9rem);font-weight:400;line-height:1.1}
+.pageMark{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:14px;color:var(--muted);font:700 11px/1.2 var(--font-reading);letter-spacing:.2em}
+.pageMark::before,.pageMark::after{content:'';width:28px;height:1px;background:currentColor;opacity:.45}
+
+.text{
+  margin:0;white-space:pre-wrap;overflow-wrap:break-word;color:inherit;font-family:var(--font-reading);font-size:var(--scene-font-size,18px);
+  line-height:var(--reader-line-height,1.65);font-weight:400;letter-spacing:.005em;text-align:var(--reader-align,left);hyphens:manual;text-shadow:none
+}
+/* Drop cap opens each chapter, as in printed books. */
+.text[data-chapter-start=true]::first-letter{float:left;margin:.06em .12em 0 0;color:var(--accent);font-family:var(--font-editorial);font-size:3.1em;line-height:.82}
+.word{display:inline}.text[data-effect=words][data-revealed=false] .word{animation:wordIn .32s ease both}.text[data-effect=fade][data-revealed=false],.text[data-effect=rise][data-revealed=false]{animation:textIn .65s ease both}
+.reveal{min-height:44px;margin-top:18px;padding:.5rem 1.1rem;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:999px;background:transparent;color:var(--ink);font:700 13px/1.3 var(--font-reading);cursor:pointer}.reveal:focus-visible{outline:3px solid #b68835;outline-offset:3px}
+.missingImage{min-height:12rem;height:100%;display:grid;place-items:center;padding:24px;box-sizing:border-box;color:#4c6145;text-align:center;font:500 14px/1.6 var(--font-reading)}
+
+/* Explicit text contrast overrides the theme's paper. */
+.scene .paper[data-contrast=dark]{--ink:#fff8e5;--accent:#e2c27d;--muted:#c9c2a8;--paper-edge:#2c4436;background-color:#203b2c}
+.scene .paper[data-contrast=light]{--ink:#173529;--accent:#8a5f27;--muted:#7d7055;--paper-edge:#eadfc4;background-color:#fffdf6}
+
+/* ---------- Open book (>=960px) ---------- */
+.scene[data-layout=spread]{background:transparent;display:flex;flex-direction:column;padding:16px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
+.scene[data-layout=spread] .spread{flex:none;width:min(100%,1280px);min-height:auto;margin-block:auto;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);grid-template-rows:none;align-items:stretch;border-radius:18px;overflow:clip;background:var(--paper);box-shadow:0 2px 0 var(--paper-edge),0 24px 48px -20px rgb(40 28 10 / 55%)}
+.scene[data-layout=spread] .visual{position:sticky;top:0;align-self:start}
+/* Gutter: the fold between the two pages. */
+.scene[data-layout=spread] .visual::after{content:'';position:absolute;inset:0 0 0 auto;width:36px;background:linear-gradient(90deg,transparent,rgb(30 20 5 / 22%));pointer-events:none}
+.scene[data-layout=spread] .paper{display:flex;flex-direction:column;justify-content:center;margin:0;border-radius:0;padding:clamp(24px,3.2cqw,56px);box-shadow:inset 22px 0 26px -22px rgb(60 40 10 / 45%)}
+.scene[data-layout=spread] .paper::before{display:none}
+.scene[data-layout=spread] .paper>*{max-width:34rem;margin-inline:0}
+
+/* ---------- Phone landscape: the book fills the screen; only the text page scrolls ---------- */
+.scene[data-phone-landscape=true]{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);overflow:hidden}
+.scene[data-phone-landscape=true] .spread{height:100%;min-height:0;flex:1 1 auto;margin:0 auto;width:100%;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);border-radius:0;box-shadow:none}
 .scene[data-phone-landscape=true] .visual{position:relative;top:auto;height:100%;min-height:0;align-self:stretch}
-.scene[data-phone-landscape=true] .paper{min-height:0;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b28d48 transparent;padding:12px 16px}
-.paper:focus-visible{outline:3px solid #b68835;outline-offset:-3px}.scene[data-phone-landscape=true] .pageMark{margin-bottom:6px}
-.scene[data-art-motion=true] .imageFrame{animation:illustrationLife 22s ease-in-out infinite alternate;will-change:transform}
-@keyframes illustrationLife{from{transform:scale(.985) translateY(.2%)}to{transform:scale(.995) translateY(-.2%)}}
+.scene[data-phone-landscape=true] .paper{justify-content:flex-start;min-height:0;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b28d48 transparent;padding:14px 18px}
+.paper:focus-visible{outline:3px solid #b68835;outline-offset:-3px}.scene[data-phone-landscape=true] .pageMark{margin-bottom:6px}.scene[data-phone-landscape=true] .chapterHeading{margin-bottom:8px}
+
+/* ---------- Motion ---------- */
+/* Slow "Ken Burns" push-in on still art; the origin varies from scene to scene. */
+.scene[data-art-motion=true] .imageFrame{animation:kenBurns 24s cubic-bezier(.25,.1,.25,1) both;will-change:transform}
+.scene[data-art-origin='1'] .imageFrame{transform-origin:30% 35%}.scene[data-art-origin='2'] .imageFrame{transform-origin:70% 45%}.scene[data-art-origin='3'] .imageFrame{transform-origin:50% 65%}
+/* Page turn: the new scene arrives from the side it was turned to. */
+.scene[data-enter=forward] .spread{animation:enterForward .5s cubic-bezier(.2,.7,.2,1) both}
+.scene[data-enter=back] .spread{animation:enterBack .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes kenBurns{from{transform:scale(1)}to{transform:scale(1.06)}}
+@keyframes enterForward{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes enterBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
 @keyframes wordIn{from{opacity:0}to{opacity:1}}@keyframes textIn{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
-.scene[data-reduced-motion=true] .word,.scene[data-reduced-motion=true] .text,.scene[data-reduced-motion=true] .imageFrame{animation:none!important;will-change:auto}@media(prefers-reduced-motion:reduce){.word,.text,.scene .imageFrame{animation:none!important;will-change:auto}}
+.scene[data-reduced-motion=true] .word,.scene[data-reduced-motion=true] .text,.scene[data-reduced-motion=true] .imageFrame,.scene[data-reduced-motion=true] .spread{animation:none!important;will-change:auto}
+@media(prefers-reduced-motion:reduce){.word,.text,.scene .imageFrame,.scene .spread{animation:none!important;will-change:auto}}
