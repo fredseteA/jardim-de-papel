@@ -217,7 +217,7 @@ export function SearchPanel() {
             : 'histórias encontradas'}
         </p>
         <div className={styles.results}>
-          {request.error && request.data && <p role="status">N�o foi poss�vel atualizar os resultados.</p>}
+          {request.error && request.data && <p role="status">Não foi possível atualizar os resultados.</p>}
           {request.loading ? <p role="status">Buscando histórias...</p> : request.error && !request.data ? <div role="alert"><p>{request.error}</p><button type="button" onClick={request.retry}>Tentar novamente</button></div> : results.length ? (
             results.map((story) => (
               <button
