@@ -8,40 +8,55 @@
 
 ## Onde estamos
 
-- **Branch:** `feature/continuar-lendo` (a partir da `main`, depois do merge do PR #6: LEI-14 e LEI-07).
-- **Tarefa:** prateleira "Continuar lendo" na Home e progresso nos cards da Biblioteca. **Aprovada pelo usuário em 06/12/2026 ("fechado"), aguardando o commit e o PR.**
-- As decisões abaixo foram tomadas por Claude e depois ajustadas e aprovadas pelo usuário.
+- `main` tem LEI-14, LEI-07 (PR #6) e a fileira "Continuar lendo" (PR #7), todos mergeados.
+- **Tarefa:** leitura premium, na branch `feature/leitura-premium`.
+- **Plano aprovado em 06/12/2026:** fonte Andika no texto narrativo (Chewy continua nos títulos), entrega em 2 fases e gestos de deslizar.
+- **Fase 1 (leitor imersivo): pronta e aguardando commit do usuário.**
+  - Validação: typecheck ok, lint ok, 393 testes passando, build ok.
+  - Capturas comparadas em 390×844, 844×390 e 1024×768.
+- **Fase 1 aprovada pelo usuário em 06/12/2026.**
+- **Fase 2 (capa/abertura): pronta e aguardando o commit do usuário.**
+  - Arte maior (64% da altura no celular) com zoom lento.
+  - Entrada em sequência da placa do título, das informações e do botão.
+  - Faixa "Sobre o livro" com capítulos, cenas e minutos; mostra também a narração quando houver.
+  - Sinopse na fonte de leitura.
+  - Botão fixo embaixo no celular.
+  - No tablet, a arte desfocada ilumina o fundo.
+  - Transição de "abrir o livro" via View Transitions: o Chrome e o Edge animam, os outros navegadores navegam direto.
+  - A opção "Reduzir movimentos" desliga tudo isso.
 
-## Continuar lendo
+## Fase 1: o que foi entregue
 
-| Parte | Situação |
-|---|---|
-| Backend: `GET /reading-profiles/{id}/progress` (lista, até 50, mais recente primeiro) | Pronto (pytest: 246 ok, 19 pulados; estável em 5 rodadas). Sem migration. |
-| Frontend: `summaries()` no store, `useProgressSummaries`, `ContinueReadingSection`, progresso no `StoryBookCard` | Pronto (vitest: 393 ok; typecheck, lint e build limpos). |
-| Fileira no estilo streaming, a pedido do usuário: rolagem lateral, cards 16:9 com a imagem larga, barra na base e "faltam cerca de X min" | Pronta. Falta a validação visual. |
-| Correção à parte: acentos quebrados (bytes Latin-1) nas mensagens de erro de `HomePage.tsx` e `LibraryPage.tsx` | Pronta. |
+- **Celular em pé:** a arte vai de borda a borda e ocupa pelo menos 56% da altura, preenchendo a moldura; artes mais largas perdem um pouco das laterais. Uma folha de papel sobreposta vai até o fim da tela, sem espaço vazio. Esse ajuste foi pedido pelo usuário: a imagem deve ter mais ênfase que o texto.
+- **960px ou mais, e celular deitado:** livro aberto, com a arte na página esquerda, o texto na direita e a dobra no meio.
+- **Barra de controles:**
+  - barra superior e rodapé translúcidos, com o fundo desfocado;
+  - progresso dividido por capítulo;
+  - os controles se escondem depois de 5s parados, e um toque na página os traz de volta.
+- **Movimento:**
+  - a cena nova entra deslizando pelo lado para o qual a página virou;
+  - zoom lento sobre a arte;
+  - capitular no início de cada capítulo;
+  - tudo isso respeita a opção de reduzir movimentos.
+- **Virada de capítulo e fim:** tela cheia sobre a arte desfocada, com "Fim" no encerramento.
+- **Ajustes:**
+  - folha inferior com A−/A+, amostras de tema, alinhamento e contraste segmentados e um interruptor para reduzir movimentos;
+  - o defeito do checkbox gigante foi corrigido;
+  - tema e alinhamento agora chegam ao modo imersivo.
+- **Gesto:** deslizar para o lado vira a página no modo imersivo.
 
-Decisões tomadas por Claude (revisar):
-- a seção fica logo depois do carrossel da Home, com até 10 histórias não concluídas, numa fileira no estilo streaming (pedido do usuário), e some se estiver vazia;
-- na fileira, o card usa o `hero_asset` (imagem larga) e, sem ele, a capa cortada no centro-alto; a barra é dourada sobre a imagem;
-- as concluídas não entram na prateleira; nos cards aparecem com o selo "Concluída";
-- "Descubra novas histórias" **não** mostra progresso (pedido do usuário: são coisas separadas); os cards da Biblioteca continuam mostrando (aceito pelo usuário em 06/12/2026);
-- no celular, o card da fileira ocupa 60% da largura (pedido do usuário: estava grande demais); no tablet, 32%; no desktop, 16rem;
-- o card continua levando à tela de abertura (coerente com a opção A do LEI-07);
-- sem esqueleto de carregamento: a seção só aparece quando os dados chegam.
+## Pendências e riscos conhecidos
 
-### Pendências e riscos conhecidos
-
-- A seção só mostra histórias entre as 18 carregadas pela Home. Com um catálogo maior, uma história em andamento mais antiga pode não aparecer. Para resolver, a rota da lista teria de devolver título, capa e slug.
-- Ainda há acentos quebrados (Latin-1) em `frontend/src/features/search/SearchPanel.tsx` e `frontend/src/pages/CollectionsPage.tsx`. Não foram corrigidos, por estarem fora desta tarefa.
-- Validação visual: o usuário viu a primeira versão no celular e pediu cards menores e nenhum progresso em "Descubra". A versão ajustada ainda não foi vista.
-- O teste "cancelar a confirmação não altera nada e devolve o foco" (`FamilyProfiles.test.tsx`), que já existia, falhou uma vez na suíte completa e passou nas outras rodadas. Ele é intermitente e não tem relação com esta tarefa.
+- A fileira "Continuar lendo" só mostra histórias entre as 18 carregadas pela Home.
+- Ainda há acentos quebrados (Latin-1) em `frontend/src/features/search/SearchPanel.tsx` e `frontend/src/pages/CollectionsPage.tsx`.
+- O teste `FamilyProfiles.test.tsx` ("cancelar a confirmação… devolve o foco") é intermitente.
 - Herdadas do LEI-14: a 0008 é obrigatória em produção antes de ligar a flag de perfis; os testes de integração com Postgres local (19 pulados) não foram rodados.
+- A fonte Andika vem do Google Fonts, como as outras fontes; sem rede, cai para Nunito ou para a fonte do sistema.
 
 ## Próximo passo
 
-Usuário commitar, enviar e abrir o PR de `feature/continuar-lendo`. Depois, sugestão: MID-01 (biblioteca de mídia no Supabase Storage privado), numa branch nova a partir da `main`.
+O usuário valida a Fase 2 e faz o commit das duas fases. Depois, abre o PR de `feature/leitura-premium`.
 
 ## Decisões em aberto
 
-- Corrigir também os acentos de `SearchPanel.tsx` e `CollectionsPage.tsx` (mudança mecânica e pequena)?
+- Corrigir os acentos de `SearchPanel.tsx` e `CollectionsPage.tsx`.

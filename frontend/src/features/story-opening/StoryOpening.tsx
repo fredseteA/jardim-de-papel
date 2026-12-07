@@ -1,11 +1,26 @@
-import { ArrowLeft, BookOpen, Clock3, Heart, UsersRound } from 'lucide-react';
+import { ArrowLeft, BookOpen, Clock3, Headphones, Heart, UsersRound } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { Story, StoryIllustration } from '../../types/story';
 import { getEstimatedReadingMinutes } from '../../lib/readingTime';
 import { useFavorites } from '../profile/useFavorites';
 import { useProgressStore, useStoredProgress } from '../reading-progress/useProgressStore';
-import { getSceneIndex, getScenes, type ReaderProgress } from '../reader/logic/readerCore';
+import { getSceneIndex, getScenes, readReaderSettings, type ReaderProgress } from '../reader/logic/readerCore';
 import styles from './StoryOpening.module.css';
+
+type ViewTransitionDocument = Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } };
+
+/** "Opening the book": the cover zooms into the reader where the browser supports
+ * view transitions and motion is welcome; everywhere else it navigates at once. */
+function openBook(go: () => void) {
+  const doc = document as ViewTransitionDocument;
+  const reduced = readReaderSettings().reduceMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!doc.startViewTransition || reduced) { go(); return; }
+  const root = document.documentElement;
+  root.dataset.transition = 'open-book';
+  doc.startViewTransition(() => flushSync(go)).finished.catch(() => {}).finally(() => { delete root.dataset.transition; });
+}
 
 function PreviewGallery({ images }: { images: readonly StoryIllustration[] }) {
   if (!images.length) return null;
@@ -54,18 +69,20 @@ export function StoryOpening({ story }: { story: Story }) {
   const estimatedMinutes = getEstimatedReadingMinutes(story);
   const store = useProgressStore();
   const { loading, progress } = useStoredProgress(story, store);
+  const chapterCount = story.chapters.filter((chapter) => chapter.pages.length > 0).length;
+  const narrated = story.chapters.some((chapter) => chapter.pages.some((page) => !!page.narration?.src));
   const startReading = (restart = false) => {
     if (store && (restart || progress?.completed)) store.clear(story.id);
-    navigate(`/historias/${story.slug}/ler`, { state: { returnTo, suggestOrientation: true } });
+    openBook(() => navigate(`/historias/${story.slug}/ler`, { state: { returnTo, suggestOrientation: true } }));
   };
   const goBack = () => {
     navigate(returnTo, { replace: true });
   };
 
-  return <article className={styles.page}>
+  return <article className={styles.page} data-reduced-motion={readReaderSettings().reduceMotion || undefined} style={cover ? { '--cover-art': `url(${JSON.stringify(cover.src)})` } as CSSProperties : undefined}>
     <div className={styles.layout}>
       <div className={styles.hero}>
-        {cover && <img className={styles.heroImage} src={cover.src} alt={cover.alt} />}
+        {cover && <div className={styles.heroFrame}><img className={styles.heroImage} src={cover.src} alt={cover.alt} /></div>}
         <div className={styles.actions}>
           <button className={styles.iconButton} type="button" onClick={goBack} aria-label="Voltar"><ArrowLeft size={21} aria-hidden="true" /></button>
           <button className={styles.iconButton} type="button" onClick={() => toggleFavorite(story.id)} aria-pressed={isFavorite} aria-label={isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}><Heart size={21} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" /></button>
@@ -77,8 +94,13 @@ export function StoryOpening({ story }: { story: Story }) {
           <div className={styles.meta}>
             {story.collectionDescription && <span><BookOpen size={16} aria-hidden="true" />{story.collectionDescription}</span>}
             {story.ageRange && <span><UsersRound size={16} aria-hidden="true" />{story.ageRange}</span>}
-            {estimatedMinutes && <span><Clock3 size={16} aria-hidden="true" />{estimatedMinutes} min</span>}
           </div>
+          {pageCount > 0 && <dl className={styles.facts} aria-label="Sobre o livro">
+            <div><dt>Capítulos</dt><dd>{chapterCount}</dd></div>
+            <div><dt>Cenas</dt><dd>{pageCount}</dd></div>
+            {estimatedMinutes && <div><dt>Leitura</dt><dd>{estimatedMinutes} min</dd></div>}
+            {narrated && <div><dt>Narração</dt><dd><Headphones size={18} aria-hidden="true" /><span className="sr-only">Disponível</span></dd></div>}
+          </dl>}
           {story.synopsis && <p className={styles.synopsis}>{story.synopsis}</p>}
           <PreviewGallery images={story.presentationMedia?.previewImages ?? []} />
           <div className={styles.ctaWrap}>
